@@ -1,21 +1,21 @@
 {
  "fatal": [],
- "last_run_utc": "2026-11-29 16:56",
+ "last_run_utc": "2026-11-30 00:09",
  "market": {
-  "total_mcap": 2055556183285.723,
-  "total_mcap_change_24h": -3.2240436341393877,
-  "btc_mcap": 1208270231027.8772,
-  "btc_change_24h": 0.9321319931819052,
-  "usdt_usdc": 243139817307.30988,
-  "adjusted_btc_dom": 66.66626133535303,
-  "alt_ex_stables": 604146134950.5359,
-  "alt_change_24h": -11.643210426313521,
-  "fetched_at_utc": "2026-11-29 16:55"
+  "total_mcap": 2050314179457.0654,
+  "total_mcap_change_24h": -3.2973273707579893,
+  "btc_mcap": 1206110994905.7266,
+  "btc_change_24h": 1.0849520760259752,
+  "usdt_usdc": 243049597317.04224,
+  "adjusted_btc_dom": 66.73682463679684,
+  "alt_ex_stables": 601153587234.2966,
+  "alt_change_24h": -12.111657245576247,
+  "fetched_at_utc": "2026-11-30 00:08"
  },
  "telegram": {
   "sth_state": "below",
   "loss_state": "above",
-  "last_daily": "2026-11-29"
+  "last_daily": "2026-11-30"
  },
  "hodl": {
   "days": 5842,
@@ -27,37 +27,49 @@
   "changed": [
    "2026-11-29"
   ],
-  "errors": []
+  "errors": [
+   "2026-11-30: Bitview không lấy được 2026-11-30. 404: chưa có snapshot | {'agg': 'lin1000', 'weight': 'raw'} → HTTPError: 400 Client Error: Bad Request for url: https://bitview.space/api/urpd/all/2026-11-30?agg=lin1000&weight=raw | 404: chưa có snapshot"
+  ]
  },
  "research": {
   "updated": {},
-  "errors": []
+  "errors": [
+   "Không đọc được time-series.",
+   "Không đọc được time-series.",
+   "Không đọc được time-series.",
+   "Không đọc được time-series."
+  ]
  },
  "realized": {
-  "updated": {},
-  "errors": [],
-  "pending": []
- },
- "onchain": {
-  "updated": {},
+  "updated": {
+   "btc_price": 1
+  },
   "errors": [],
   "pending": [
-   "mvrv",
-   "nupl",
-   "sopr"
-  ],
+   "realized_profit",
+   "realized_loss"
+  ]
+ },
+ "onchain": {
+  "updated": {
+   "mvrv": 1,
+   "nupl": 1,
+   "sopr": 1
+  },
+  "errors": [],
+  "pending": [],
   "mvrv_estimate": {
-   "k": 1.0045,
+   "k": 1.0044,
    "calib_days": 30,
-   "bg_last": "2026-11-22",
-   "est_days": 7
+   "bg_last": "2026-11-23",
+   "est_days": 6
   }
  },
  "etf": {
   "errors": [],
   "source": "SoSoValue",
   "latest": "2026-11-27",
-  "sessions": 508,
+  "sessions": 507,
   "notes": [],
   "alts": {
    "NEAR": "37 phiên",
@@ -69,7 +81,7 @@
  },
  "market_extra": {
   "done": {
-   "phái sinh": 180,
+   "phái sinh": 181,
    "stablecoin": 400,
    "coinbase premium": 13,
    "sợ hãi & tham lam": 400
