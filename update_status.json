@@ -1,16 +1,16 @@
 {
  "fatal": [],
- "last_run_utc": "2026-11-30 00:09",
+ "last_run_utc": "2026-11-30 08:13",
  "market": {
-  "total_mcap": 2050314179457.0654,
-  "total_mcap_change_24h": -3.2973273707579893,
-  "btc_mcap": 1206110994905.7266,
-  "btc_change_24h": 1.0849520760259752,
-  "usdt_usdc": 243049597317.04224,
-  "adjusted_btc_dom": 66.73682463679684,
-  "alt_ex_stables": 601153587234.2966,
-  "alt_change_24h": -12.111657245576247,
-  "fetched_at_utc": "2026-11-30 00:08"
+  "total_mcap": 2053881746432.3198,
+  "total_mcap_change_24h": -1.977435513520509,
+  "btc_mcap": 1200224100019.1008,
+  "btc_change_24h": 0.6601223557945711,
+  "usdt_usdc": 242816627846.9361,
+  "adjusted_btc_dom": 66.27172527935336,
+  "alt_ex_stables": 610841018566.283,
+  "alt_change_24h": -7.464834843134305,
+  "fetched_at_utc": "2026-11-30 08:13"
  },
  "telegram": {
   "sth_state": "below",
@@ -18,32 +18,28 @@
   "last_daily": "2026-11-30"
  },
  "hodl": {
-  "days": 5842,
-  "last": "2026-11-29",
+  "days": 5843,
+  "last": "2026-11-30",
   "errors": []
  },
  "urpd": {
-  "latest_date": "2026-11-29",
+  "latest_date": "2026-11-30",
   "changed": [
-   "2026-11-29"
+   "2026-11-30"
   ],
-  "errors": [
-   "2026-11-30: Bitview không lấy được 2026-11-30. 404: chưa có snapshot | {'agg': 'lin1000', 'weight': 'raw'} → HTTPError: 400 Client Error: Bad Request for url: https://bitview.space/api/urpd/all/2026-11-30?agg=lin1000&weight=raw | 404: chưa có snapshot"
-  ]
+  "errors": []
  },
  "research": {
-  "updated": {},
-  "errors": [
-   "Không đọc được time-series.",
-   "Không đọc được time-series.",
-   "Không đọc được time-series.",
-   "Không đọc được time-series."
-  ]
+  "updated": {
+   "supply_in_loss": 1,
+   "supply_in_loss_percent": 1,
+   "sth_realized_price": 1,
+   "lth_realized_price": 1
+  },
+  "errors": []
  },
  "realized": {
-  "updated": {
-   "btc_price": 1
-  },
+  "updated": {},
   "errors": [],
   "pending": [
    "realized_profit",
@@ -51,18 +47,18 @@
   ]
  },
  "onchain": {
-  "updated": {
-   "mvrv": 1,
-   "nupl": 1,
-   "sopr": 1
-  },
+  "updated": {},
   "errors": [],
-  "pending": [],
+  "pending": [
+   "mvrv",
+   "nupl",
+   "sopr"
+  ],
   "mvrv_estimate": {
    "k": 1.0044,
    "calib_days": 30,
    "bg_last": "2026-11-23",
-   "est_days": 6
+   "est_days": 7
   }
  },
  "etf": {
