@@ -30,7 +30,7 @@ import streamlit as st
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 
-NEAR_VERSION = "V5.9.1"
+NEAR_VERSION = "V5.9.2"
 UPDATE_MODE = "--update-data" in sys.argv
 FAST_MODE = "--fast" in sys.argv or os.environ.get("NEAR_FAST") == "1"   # V5.8: lần chạy nhanh mỗi giờ — chỉ quét chuyển lớn + cảnh báo
 
@@ -322,6 +322,16 @@ ALERT_LOOP_WAIT_H = 5           # V5.9.1: ví từng chạy vòng tròn → ch�
 FN_MAX_CALLS_KEY = 60
 FN_PAUSE_FREE = 7.0
 FN_PAUSE_KEY = 0.3
+# V5.9.2 — GitHub bỏ lỡ phần lớn lần chạy theo lịch → mỗi lần chạy tự tăng lượt quét theo khoảng trống thời gian
+FN_MAX_CALLS_CATCHUP = 200      # tối đa 200 lượt FastNear/lần khi đã lâu không quét (~23 phút)
+NB_MAX_CALLS_CATCHUP = 36       # NearBlocks tối đa 36 lượt/lần (vẫn dưới trần 300/ngày)
+SCAN_TIME_BUDGET_S = 28 * 60    # lần chạy nhanh: dừng quét sau 28 phút để kịp lưu (workflow cho phép 45 phút)
+SCAN_TIME_BUDGET_MAIN_S = 14 * 60   # lần chạy chính (còn BTC + LINK): tối đa 14 phút cho phần quét chuyển lớn
+FN_MAX_CALLS_CATCHUP_MAIN = 110     # lần chạy chính quét bù tối đa 110 lượt FastNear
+EMPTY_CHILD_RESYNC_DAYS = 7     # ví con rỗng (< 1 NEAR) mà dấu vân tay không đổi: 7 ngày mới quét lại (thay vì 3)
+# V5.9.2 — cầu nối (bridge): NEAR chuyển vào đây = đổi sang wNEAR/rời chuỗi NEAR (có thể bán ở chuỗi khác)
+BRIDGE_ACCOUNTS = {"bridge-mng.near", "e-near.near", "omni.bridge.near", "factory.bridge.near", "aurora"}
+BRIDGE_HUBS = {"bridge-mng.near"}   # luôn quét dòng VÀO cầu này (bắt cả ví lạ chưa theo dõi)
 EXCH_MAX_PER_RUN = 3            # ví sàn đổi số dư liên tục → tối đa 3 ví sàn/lần để nhường lượt cho cá voi
 # V5.9 — ví "trung tâm" (sàn/OTC chưa rõ tên mà cá mập nạp/rút qua): LUÔN quét mỗi lần chạy, xem NEAR đi đâu tiếp.
 # Tự nhận: ví loại exchange có nhãn chứa "nghi" hoặc "hub"; cộng thêm danh sách cố định dưới đây.
@@ -500,7 +510,16 @@ def _is_pool(acct):
     return acct.endswith(".poolv1.near") or acct.endswith(".pool.near") or acct.endswith(".pool.f863973.m0")
 
 
+def is_bridge(acct):
+    a = str(acct or "")
+    return a in BRIDGE_ACCOUNTS or a.endswith(".bridge.near")
+
+
 def classify_transfer(frm, to, method, exch):
+    if is_bridge(frm) and not (to in exch):
+        return "bridge_internal"                # cầu đổi sang wNEAR / chuyển tiếp — đã tính ở lệnh vào cầu
+    if is_bridge(to) and frm not in exch:
+        return "bridge"                          # V5.9.2: rời chuỗi qua bridge
     if to in exch and frm not in exch:
         return "to_exchange"
     if frm in exch and to not in exch:
@@ -518,6 +537,20 @@ def classify_transfer(frm, to, method, exch):
     if to in ("meta-pool.near", "linear-protocol.near"):
         return "stake"
     return "wallet"
+
+
+def reclassify_bridges(data):
+    """V5.9.2 — sửa nhãn các lệnh cũ (trước V5.9.2 ghi là 'Sang ví khác'/'wNEAR') liên quan tới bridge."""
+    n = 0
+    for t in data.get("big_transfers") or []:
+        k = t.get("kind")
+        if k in ("exchange_internal", "to_exchange", "from_exchange"):
+            continue
+        if is_bridge(t.get("from")) and k != "bridge_internal":
+            t["kind"], n = "bridge_internal", n + 1
+        elif is_bridge(t.get("to")) and k not in ("bridge", "bridge_internal"):
+            t["kind"], n = "bridge", n + 1
+    return n
 
 
 def account_fingerprint(account):
@@ -567,17 +600,19 @@ def update_big_transfers(data, watch, key="", fn_key=""):
     follow = {a: t for a, t in (data.get("follow") or {}).items() if t >= week}   # ví nhận tiền lớn cần theo tiếp
     # V5.6: giữ mọi ví con (kể cả lâu không hoạt động) — chỉ bỏ ví rỗng NEAR và im > 30 ngày (xem cuối hàm)
     children = {a: c for a, c in (data.get("children") or {}).items() if a not in exch}
-    whales = {w["account"] for w in watch if w["type"] == "whale" and w["account"] not in children}
+    whales = {w["account"] for w in watch if w["type"] == "whale" and w["account"] not in children
+              and not is_bridge(w["account"])}
     family = {a for a in (whales | set(children) | set(movers))
               if a not in exch and a not in protocol and a not in KNOWN_CONTRACTS and not _is_pool(a)}
     # Ưu tiên: ví sàn → ví vừa hủy stake/rút → ví con → ví nhận tiền lớn đang bám → cá voi trong watchlist
     kids_sorted = [a for a, _ in sorted(children.items(), key=lambda kv: (-kv[1].get("received", 0)))]
     candidates = list(dict.fromkeys(
-        [a for a in exch] + [a for a, _ in sorted(movers.items(), key=lambda kv: -kv[1])] + kids_sorted + list(follow)
-        + sorted(whales)))
+        [a for a in exch] + sorted(BRIDGE_HUBS) + [a for a, _ in sorted(movers.items(), key=lambda kv: -kv[1])]
+        + kids_sorted + list(follow) + sorted(whales)))
     # Lọc bằng dấu vân tay RPC (miễn phí): chỉ gọi API lịch sử cho ví có thay đổi → tiết kiệm lượt gọi
     scan_fp = data.get("scan_fp") or {}
     resync = (now - timedelta(days=FP_RESYNC_DAYS)).strftime("%Y-%m-%d %H:%M")
+    resync_empty = (now - timedelta(days=EMPTY_CHILD_RESYNC_DAYS)).strftime("%Y-%m-%d %H:%M")
     fps, targets, idle = {}, [], 0
     for a in candidates:
         try:
@@ -591,7 +626,8 @@ def update_big_transfers(data, watch, key="", fn_key=""):
                 c["active"] = now_s            # số dư hoặc nonce đổi = ví còn hoạt động (kể cả giao dịch nhỏ)
                 c["fp"] = fps[a]
         prev = scan_fp.get(a) or {}
-        if fps[a] is not None and prev.get("fp") == fps[a] and prev.get("t", "") >= resync:
+        rs = resync_empty if (c is not None and fps[a] is not None and fps[a][0] < CHILD_EMPTY_NEAR) else resync
+        if fps[a] is not None and prev.get("fp") == fps[a] and prev.get("t", "") >= rs:
             idle += 1
             continue
         targets.append(a)
@@ -628,11 +664,11 @@ def update_big_transfers(data, watch, key="", fn_key=""):
         return base * w
 
     hubs = ({a for a in exch if any(m in (labels.get(a) or "").lower() for m in ("nghi", "hub"))}
-            | (HUB_ACCOUNTS & exch))
+            | (HUB_ACCOUNTS & exch) | (BRIDGE_HUBS & set(candidates)))
     ranked = sorted(targets, key=lambda a: -prio(a))
     hub_t = [a for a in ranked if a in hubs]
-    if not hub_t:                               # ví trung tâm luôn quét, kể cả khi dấu vân tay không đổi
-        hub_t = [a for a in hubs if a in candidates]
+    # ví trung tâm (sàn nghi + cầu bridge) luôn quét, kể cả khi dấu vân tay không đổi
+    hub_t += [a for a in sorted(hubs) if a in candidates and a not in hub_t]
     ex_kept = [a for a in ranked if a in exch and a not in hubs][:EXCH_MAX_PER_RUN]
     ex_skip = len([a for a in ranked if a in exch and a not in hubs]) - len(ex_kept)
     queue = hub_t + [a for a in ranked if a not in hub_t and (a not in exch or a in ex_kept)]
@@ -643,15 +679,28 @@ def update_big_transfers(data, watch, key="", fn_key=""):
     if nb_day.get("d") != now.strftime("%Y-%m-%d"):
         nb_day = {"d": now.strftime("%Y-%m-%d"), "n": 0}
     nb_left = max(0, NB_DAILY_CAP_FREE - nb_day.get("n", 0))
+    # V5.9.2 — tăng lượt theo khoảng trống: GitHub hay bỏ lỡ lần chạy theo lịch → lần chạy kế tiếp quét bù
+    try:
+        gap_h = (now - datetime.strptime(data.get("transfers_last_utc"), "%Y-%m-%d %H:%M")
+                 .replace(tzinfo=timezone.utc)).total_seconds() / 3600
+    except Exception:
+        gap_h = 2.0
+    mult = max(1.0, min(gap_h / (0.5 if FAST_MODE else 2.0), 4.0))
+    fn_base = FN_MAX_CALLS_FAST if FAST_MODE else FN_MAX_CALLS_FREE
+    fn_max = FN_MAX_CALLS_KEY if fn_key else min(int(fn_base * mult),
+                                                 FN_MAX_CALLS_CATCHUP if FAST_MODE else FN_MAX_CALLS_CATCHUP_MAIN)
+    nb_max = NB_MAX_CALLS_KEY if key else min(int(NB_MAX_CALLS_FREE * mult), NB_MAX_CALLS_CATCHUP, nb_left)
+    deadline = time.time() + (SCAN_TIME_BUDGET_S if FAST_MODE else SCAN_TIME_BUDGET_MAIN_S)
     sources = [
-        {"name": "fastnear", "max": FN_MAX_CALLS_KEY if fn_key else (FN_MAX_CALLS_FAST if FAST_MODE else FN_MAX_CALLS_FREE),
+        {"name": "fastnear", "max": fn_max,
          "pause": FN_PAUSE_KEY if fn_key else FN_PAUSE_FREE, "used": 0, "next": 0.0, "dead": False, "ok": 0},
-        {"name": "nearblocks", "max": NB_MAX_CALLS_KEY if key else min(NB_MAX_CALLS_FREE, nb_left),
+        {"name": "nearblocks", "max": nb_max,
          "pause": NB_PAUSE_KEY if key else NB_PAUSE_FREE, "used": 0, "next": 0.0, "dead": False, "ok": 0},
     ]
     stats = {"time_utc": now.strftime("%Y-%m-%d %H:%M"), "candidates": len(candidates), "idle_skipped": idle,
              "to_scan": len(targets), "scanned": 0, "deferred": 0, "exchange_skipped": ex_skip,
-             "rate_limited": False, "by_source": {}, "top": []}
+             "rate_limited": False, "by_source": {}, "top": [], "gap_h": round(gap_h, 1),
+             "budget": {"fastnear": fn_max, "nearblocks": nb_max}}
     seen = set(data.get("transfer_seen") or [])
     out = data.get("big_transfers") or []
     known = {(x.get("tx"), x.get("from"), x.get("to"), x.get("amount")) for x in out}
@@ -675,6 +724,8 @@ def update_big_transfers(data, watch, key="", fn_key=""):
             if not avail:
                 return None, None
             src = min(avail, key=lambda s: s["next"])
+            if acct in hubs:                     # V5.9.2: ví trung tâm/bridge ưu tiên FastNear (100 dòng, lọc theo số NEAR)
+                src = next((s for s in avail if s["name"] == "fastnear"), src)
             wait = src["next"] - time.time()
             if wait > 0:
                 time.sleep(wait)
@@ -698,6 +749,10 @@ def update_big_transfers(data, watch, key="", fn_key=""):
                     stats["rate_limited"] = True
 
     for i, acct in enumerate(queue):
+        if time.time() > deadline:
+            stats["deferred"] += len(queue) - i          # hết thời gian → phần còn lại để lần sau
+            stats["time_limited"] = True
+            break
         min_amt = CHILD_MIN if acct in family else TRANSFER_MIN
         rows, src_name = fetch_rows(acct, min_amt)
         if rows is None:
@@ -727,6 +782,9 @@ def update_big_transfers(data, watch, key="", fn_key=""):
             ts = datetime.fromtimestamp(t["ts"], tz=timezone.utc)
             ts_s = ts.strftime("%Y-%m-%d %H:%M")
             kind = classify_transfer(frm, to, method, exch)
+            if kind == "bridge_internal":
+                seen.add(rid)                            # cầu đổi wNEAR — trùng với lệnh vào cầu, không lưu
+                continue
             if acct in children:
                 children[acct]["last"] = max(children[acct].get("last", ""), ts_s)
             # Ví con: cá voi / ví con chia tiền sang ví mới (không phải sàn, pool, hợp đồng, cá voi khác)
@@ -745,7 +803,7 @@ def update_big_transfers(data, watch, key="", fn_key=""):
                         c["n"] = c.get("n", 0) + 1
                         c["last"] = max(c.get("last", ""), ts_s)
                         kind = "to_child"
-            if amt < TRANSFER_MIN and kind not in ("to_child", "to_exchange"):
+            if amt < TRANSFER_MIN and kind not in ("to_child", "to_exchange", "bridge"):
                 seen.add(rid)
                 continue
             out.append({"time_utc": ts_s, "from": frm, "to": to, "amount": round(amt),
@@ -904,14 +962,17 @@ def transfer_summary(data, days=7, now=None):
     cut = (now - timedelta(days=days)).strftime("%Y-%m-%d %H:%M")
     tr = [x for x in data.get("big_transfers") or [] if x["time_utc"] >= cut]
     s = {k: sum(x["amount"] for x in tr if x["kind"] == k) for k in
-         ("to_exchange", "from_exchange", "intents", "wrap", "stake", "unstake_withdraw", "wallet", "to_child")}
+         ("to_exchange", "from_exchange", "intents", "wrap", "stake", "unstake_withdraw", "wallet", "to_child", "bridge")}
     loop_in = sum(x["amount"] for x in tr if x["kind"] == "to_exchange" and x.get("loop"))
     loop_out = sum(x["amount"] for x in tr if x["kind"] == "from_exchange" and x.get("loop"))
     raw = s["to_exchange"] - s["from_exchange"]
     real = (s["to_exchange"] - loop_in) - (s["from_exchange"] - loop_out)
     # net_to_exchange = ròng THẬT (đã loại vòng tròn) — dùng cho điểm số và báo cáo
+    fam_bridge = sum(x["amount"] for x in tr if x["kind"] == "bridge" and x.get("family"))
+    # V5.9.2: áp lực bán tiềm năng = nạp sàn ròng thật + NEAR rời chuỗi qua bridge
     return {"days": days, "count": len(tr), **s, "loop_in": loop_in, "loop_out": loop_out,
-            "net_to_exchange_raw": raw, "net_to_exchange": real}
+            "net_to_exchange_raw": raw, "net_to_exchange": real, "bridge_family": fam_bridge,
+            "sell_pressure": real + s["bridge"]}
 
 
 def fetch_defillama():
@@ -1458,6 +1519,8 @@ def flow_line(data):
         t7 = transfer_summary(data, 7)
         parts.append(f"lên sàn ròng 7 ngày {fmt_near(t7['net_to_exchange'], signed=True)}"
                      + (f" (đã loại {fmt_near(t7['loop_in'])} vòng tròn)" if t7.get("loop_in") else ""))
+        if t7.get("bridge"):
+            parts.append(f"🌉 rời chuỗi qua bridge 7 ngày **{fmt_near(t7['bridge'])}**")
         cs = children_summary(data, 7)
         if cs["new"]:
             parts.append(f"🧩 {cs['new']} ví con mới ({fmt_near(cs['new_near'])})")
@@ -1641,8 +1704,12 @@ def compute_report(df, realized_price=None, wf=None, news=None, as_of=None, etf=
                          f"{fmt_near(sf['pending_unlock'])}"))
         if tf and tf.get("count") is not None:
             net = tf["net_to_exchange"]
-            s.append(sig("Chuyển lớn lên sàn ròng 7 ngày", -1 if net > 1_000_000 else (1 if net < -1_000_000 else 0),
-                         f"{fmt_near(net, signed=True)} · đổi qua Intents {fmt_near(tf['intents'])} · {tf['count']} lệnh ≥50k"))
+            br = tf.get("bridge") or 0
+            sp = net + br
+            s.append(sig("Áp lực bán 7 ngày (nạp sàn ròng + rời chuỗi qua bridge)",
+                         -1 if sp > 1_000_000 else (1 if sp < -1_000_000 else 0),
+                         f"{fmt_near(sp, signed=True)} = sàn {fmt_near(net, signed=True)} + bridge {fmt_near(br)}"
+                         f" · Intents {fmt_near(tf['intents'])} · {tf['count']} lệnh ≥50k"))
     if wf is not None and not wf.empty:
         w = wf[wf.date <= end] if as_of is not None else wf
         for kind, label, sign in (("whale", "Ví cá voi — dòng ròng 7 ngày", 1), ("exchange", "Ví sàn — nạp/rút ròng 7 ngày", -1)):
@@ -1882,6 +1949,10 @@ def run_near_update():
     # 6d) V5.7 — cảnh báo ví lớn đưa NEAR lên sàn (dựa trên chuyển lớn + hủy stake vừa quét)
     new_alerts = []
     try:
+        reclassify_bridges(data)                    # V5.9.2: lệnh cũ vào bridge-mng → 'bridge'
+    except Exception as e:
+        errors["bridge"] = str(e)[:200]
+    try:
         new_alerts = build_sell_alerts(data, watch)
         done["cảnh báo bán"] = len(new_alerts)
     except Exception as e:
@@ -2019,6 +2090,9 @@ ALERT_AFTER_UNSTAKE = 50_000    # 🔴 vừa hủy stake/rút rồi nạp sàn �
 ALERT_DRIP_24H = 200_000        # 🟠 1 ví nạp sàn cộng dồn ≥ 200k trong 24h (bán nhỏ giọt, ≥ 3 lệnh)
 ALERT_TOTAL_24H = 1_500_000     # 🟠 tổng nạp sàn (ví theo dõi) ≥ 1,5 triệu trong 24h
 ALERT_UNSTAKE = 300_000         # 🟡 báo trước: hủy stake ≥ 300k (có thể bán khi mở khóa)
+ALERT_BRIDGE = 100_000          # V5.9.2 🟠 cá voi / ví con / ví vừa hủy stake chuyển ≥ 100k qua bridge (rời chuỗi)
+ALERT_BRIDGE_BIG = 300_000      # 🔴 1 lệnh qua bridge ≥ 300k (bất kỳ ví nào)
+ALERT_BRIDGE_24H = 300_000      # 🟠 1 nhóm ví chuyển qua bridge cộng dồn ≥ 300k trong 24h
 ALERT_KEEP = 60                 # lưu 60 cảnh báo gần nhất để hiện trên dashboard
 
 
@@ -2088,11 +2162,39 @@ def build_sell_alerts(data, watch, now=None):
         if p["sum"] >= ALERT_DRIP_24H and p["n"] >= 3:
             add(f"drip|{a}|{now.strftime('%Y-%m-%d')}", "🟠", f"Bán nhỏ giọt: {p['n']} lệnh nạp sàn trong 24h",
                 p["last"], p["sum"])
+    # V5.9.2 — rời chuỗi qua bridge (đổi sang wNEAR rồi chuyển chuỗi — có thể bán ở chuỗi khác).
+    # Gộp theo NHÓM (ví mẹ của ví con, hoặc chính ví gửi) trong 24h → mỗi nhóm tối đa 1 cảnh báo/ngày (tránh spam
+    # khi cá mập chia 100k × nhiều lệnh). Lệnh đơn ≥ 300k vẫn báo riêng.
+    brg = [t for t in tr if t.get("kind") == "bridge"]
+    day_key = now.strftime("%Y-%m-%d")
+    per_b = {}
+    for t in brg:
+        a = t.get("from")
+        g = t.get("family") or (children.get(a) or {}).get("root") or a
+        if t["time_utc"] >= day_cut:
+            p = per_b.setdefault(g, {"sum": 0, "n": 0, "last": t, "fam": False, "uns": False})
+            p["sum"] += t.get("amount", 0)
+            p["n"] += 1
+            p["last"] = t
+            p["fam"] = p["fam"] or a in whales or a in children or bool(t.get("family"))
+            p["uns"] = p["uns"] or a in recent_unstakers or g in recent_unstakers or bool(t.get("after_unstake"))
+        if t.get("amount", 0) >= ALERT_BRIDGE_BIG:
+            add(f"brg|{t.get('tx')}|{a}|{t.get('amount')}", "🔴", "Chuyển LỚN qua bridge (rời chuỗi)", t, t["amount"])
+    for g, p in per_b.items():
+        note = f"Nhóm: {who(g)} · {p['n']} lệnh trong 24h"
+        if p["uns"] and p["sum"] >= ALERT_AFTER_UNSTAKE:
+            add(f"brgu|{g}|{day_key}", "🔴", "Vừa hủy stake rồi chuyển QUA BRIDGE (rời chuỗi)", p["last"], p["sum"], note)
+        elif p["sum"] >= ALERT_BRIDGE_24H:
+            add(f"brgday|{g}|{day_key}", "🟠", "Rời chuỗi qua bridge (cộng dồn 24h)", p["last"], p["sum"], note)
+        elif p["fam"] and p["sum"] >= ALERT_BRIDGE:
+            add(f"brgfam|{g}|{day_key}", "🟠", "Cá voi / ví con chuyển qua bridge", p["last"], p["sum"], note)
     total = sum(t.get("amount", 0) for t in dep if t["time_utc"] >= day_cut)
-    if total >= ALERT_TOTAL_24H:
+    total_b = sum(p["sum"] for p in per_b.values())
+    if total + total_b >= ALERT_TOTAL_24H:
         top = sorted(per.items(), key=lambda kv: -kv[1]["sum"])[:3]
-        add(f"total|{now.strftime('%Y-%m-%d')}", "🟠", "Tổng NẠP SÀN 24h của các ví theo dõi rất lớn", None, total,
-            "Nạp nhiều nhất: " + ", ".join(f"{who(a)} {fmt_near(p['sum'])}" for a, p in top))
+        add(f"total|{now.strftime('%Y-%m-%d')}", "🟠", "Tổng NẠP SÀN + RỜI CHUỖI 24h rất lớn", None, total + total_b,
+            f"Nạp sàn {fmt_near(total)} · qua bridge {fmt_near(total_b)}"
+            + (" · nạp nhiều nhất: " + ", ".join(f"{who(a)} {fmt_near(p['sum'])}" for a, p in top) if top else ""))
 
     # Báo trước: hủy stake lớn (chưa bán, nhưng có thể bán khi mở khóa ~4 epoch)
     protocol = {w["account"] for w in watch if w["type"] in ("protocol", "validator")} | set(KNOWN_CONTRACTS)
@@ -2127,7 +2229,7 @@ def send_sell_alerts(data, alerts):
         price = fetch_coingecko_now().get("price")
     except Exception:
         pass
-    lines = ["<b>🚨 NEAR — CẢNH BÁO VÍ LỚN ĐƯA LÊN SÀN</b>"]
+    lines = ["<b>🚨 NEAR — CẢNH BÁO VÍ LỚN ĐƯA LÊN SÀN / RỜI CHUỖI</b>"]
     if price:
         lines.append(_tg_html(f"Giá hiện tại **{fmt_price(price)}**"))
     for a in pending[:12]:
@@ -2143,7 +2245,8 @@ def send_sell_alerts(data, alerts):
     if len(pending) > 12:
         lines.append(_tg_html(f"… và {len(pending) - 12} cảnh báo khác (xem dashboard)."))
     lines.append("")
-    lines.append("<i>Nạp lên sàn là tín hiệu có thể bán, không chắc chắn là bán. Không phải khuyến nghị đầu tư.</i>")
+    lines.append("<i>Nạp lên sàn / chuyển qua bridge là tín hiệu có thể bán, không chắc chắn là bán. "
+                 "Không phải khuyến nghị đầu tư.</i>")
     try:
         r = requests.post(f"https://api.telegram.org/bot{bot}/sendMessage",
                           json={"chat_id": chat, "text": "\n".join(lines), "parse_mode": "HTML",
@@ -2259,6 +2362,11 @@ def read_data_file(filename):
 @st.cache_data(ttl=900, show_spinner="Đang tải dữ liệu NEAR…")
 def load_near():
     data, source = read_data_file(NEAR_FILE)
+    if isinstance(data, dict):
+        try:
+            reclassify_bridges(data)                # V5.9.2: hiển thị đúng ngay cả khi chưa chạy workflow mới
+        except Exception:
+            pass
     return data, source
 
 
@@ -2758,7 +2866,8 @@ def near_btc_change(df, btc, days=30):
 KIND_VI = {"unstake": "⏳ Hủy stake", "withdraw": "💸 Rút về ví", "stake": "🔒 Stake thêm", "restake": "🔁 Stake lại",
            "to_exchange": "🔴 Nạp lên sàn", "from_exchange": "🟢 Rút khỏi sàn", "exchange_internal": "⚪ Nội bộ sàn",
            "intents": "🟠 Qua NEAR Intents", "wrap": "🟠 Đổi sang wNEAR", "stake_t": "🔒 Vào pool",
-           "unstake_withdraw": "💸 Từ pool ra ví", "wallet": "➡️ Sang ví khác", "to_child": "🧩 Chia sang ví con"}
+           "unstake_withdraw": "💸 Từ pool ra ví", "wallet": "➡️ Sang ví khác", "to_child": "🧩 Chia sang ví con",
+           "bridge": "🌉 Rời chuỗi qua bridge", "bridge_internal": "🌉 Cầu đổi wNEAR"}
 
 
 def _vn(ts):
@@ -2841,7 +2950,12 @@ def tab_flows(data):
     c[2].metric("Ròng lên sàn (thật)", fmt_near(t7["net_to_exchange"], signed=True),
                 "áp lực bán" if t7["net_to_exchange"] > 0 else "rút về giữ" if t7["net_to_exchange"] < 0 else None,
                 delta_color="inverse")
-    c[3].metric("Qua Intents / wNEAR", fmt_near(t7["intents"] + t7["wrap"]), f"{t7['count']} lệnh", delta_color="off")
+    c[3].metric("🌉 Rời chuỗi qua bridge", fmt_near(t7["bridge"]),
+                f"Intents/wNEAR {fmt_near(t7['intents'] + t7['wrap'])}", delta_color="off",
+                help="NEAR chuyển vào cầu (bridge-mng, e-near, omni…) = đổi sang wNEAR / mang sang chuỗi khác — "
+                     "có thể để bán ở sàn/DEX chuỗi khác.")
+    cap(f"🧮 Áp lực bán tiềm năng 7 ngày = nạp sàn ròng thật + qua bridge = **{fmt_near(t7['sell_pressure'], signed=True)}** "
+        f"(≈ {fmt_near(t7['sell_pressure'] / 7, signed=True)}/ngày).")
     if t7.get("loop_in"):
         cap(f"🔁 Đã loại **{fmt_near(t7['loop_in'])}** nạp sàn dạng vòng tròn (rút từ sàn rồi nạp lại trong {LOOP_HOURS} giờ, "
             f"trực tiếp hoặc qua 1 ví) — luân chuyển nội bộ, không tính là bán. Ròng chưa loại: "
@@ -2864,6 +2978,10 @@ def tab_flows(data):
     if ss:
         src = ss.get("by_source") or {}
         src_txt = " + ".join(f"{n} {k}" for k, n in src.items()) if src else str(ss.get("scanned", 0))
+        if ss.get("gap_h") is not None:
+            cap(f"Lần quét trước cách {ss['gap_h']:.1f} giờ → lượt gọi lần này: FastNear {(ss.get('budget') or {}).get('fastnear')}, "
+                f"NearBlocks {(ss.get('budget') or {}).get('nearblocks')} (tự tăng khi GitHub bỏ lỡ lần chạy)"
+                + (" · ⏱️ dừng vì hết thời gian" if ss.get("time_limited") else "") + ".")
         cap(f"Lần quét gần nhất: {ss.get('candidates', 0)} ví theo dõi · {ss.get('idle_skipped', 0)} ví đứng im (bỏ qua, "
             f"kiểm tra miễn phí qua RPC) · đã quét {ss.get('scanned', 0)} ví ({src_txt})"
             + (f" · hoãn {ss['deferred']} ví sang lần sau" if ss.get("deferred") else "")
