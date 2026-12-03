@@ -1,5 +1,5 @@
 # Đặt file này tại: .github/workflows/near-fast.yml   (file MỚI, để cạnh update-data.yml)
-# V5.9.1 — Lần chạy NHANH mỗi 30 phút chỉ cho NEAR: quét hủy stake + chuyển lớn của ví cá mập + gửi cảnh báo bán Telegram.
+# V5.9.2 — Lần chạy NHANH mỗi 30 phút chỉ cho NEAR: quét hủy stake + chuyển lớn của ví cá mập + gửi cảnh báo bán Telegram.
 # Không lấy giá/TVL/phái sinh/tin (lần chạy chính 2 giờ/lần vẫn làm việc đó), nên chạy nhanh (~8–10 phút).
 name: NEAR fast scan
 
@@ -7,7 +7,9 @@ on:
   schedule:
     # V5.9.1: mỗi 30 phút (phút 07 và 37) — lệch với lần chạy chính (phút 17) để không chen nhau.
     - cron: "7,37 * * * *"
-  workflow_dispatch:             # cho phép bấm "Run workflow" chạy tay
+  # V5.9.2: GitHub chỉ chạy được ~3/48 lần theo lịch mỗi ngày (lịch bị bỏ lỡ khi máy chủ bận) →
+  # nên gọi thêm từ bên ngoài (cron-job.org) qua workflow_dispatch — xem hướng dẫn. Lịch ở trên giữ làm dự phòng.
+  workflow_dispatch:             # cho phép bấm "Run workflow" chạy tay / cron-job.org gọi
 
 permissions:
   contents: write
@@ -20,7 +22,7 @@ concurrency:
 jobs:
   near-fast:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 45      # V5.9.2: lần chạy bù sau khoảng trống dài quét tới 200 ví (~25 phút)
     steps:
       - uses: actions/checkout@v5
         with:
