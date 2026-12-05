@@ -25,7 +25,10 @@ import streamlit as st
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 
-LINK_VERSION = "V1.1"
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # để import ui_theme ở gốc repo
+import ui_theme as ui   # noqa: E402  — V1.2: giao diện chung
+
+LINK_VERSION = "V1.2"
 UPDATE_MODE = "--update-data" in sys.argv
 
 LINK_FILE = "link_history.json"
@@ -53,8 +56,8 @@ LINK_NEWS_QUERIES = ['"Chainlink" LINK', '"Chainlink" CCIP OR "Chainlink Reserve
                      '"LINK price" OR "Chainlink price" OR "Chainlink ETF"']
 REPORT_WEIGHTS = {"Giá & xu hướng": 0.30, "Phái sinh": 0.20, "Dòng tiền (ETF · sàn · staking)": 0.30,
                   "Khối lượng": 0.10, "Tin tức": 0.10}
-BG = "#0b0f14"
-GREEN, RED, AMBER, CYAN, GREY, LINK_BLUE = "#10b981", "#ef4444", "#f59e0b", "#22d3ee", "#94a3b8", "#375bd2"
+BG = ui.SURFACE
+GREEN, RED, AMBER, CYAN, GREY, LINK_BLUE = ui.POS, ui.NEG, ui.WARN, ui.CYAN, ui.MUTED, "#4f7cff"
 
 
 def redact(msg):
@@ -426,10 +429,7 @@ def cap(text, **kw):
 
 
 def style_fig(fig, height=440, hovermode="x unified"):
-    fig.update_layout(template="plotly_dark", height=height, paper_bgcolor=BG, plot_bgcolor=BG,
-                      margin=dict(l=55, r=40, t=45, b=40), hovermode=hovermode,
-                      legend=dict(orientation="h", yanchor="bottom", y=1.02, x=0, bgcolor="rgba(0,0,0,0)"))
-    return fig
+    return ui.style_fig(fig, height, hovermode)
 
 
 def show_fig(fig, key):
@@ -962,14 +962,7 @@ def write_link_report(data):
 # DASHBOARD
 # =============================================================================
 def inject_css():
-    st.markdown("""
-<style>
-.block-container {padding-top: 2rem; max-width: 1500px;}
-[data-testid="stMetric"] {background: linear-gradient(135deg, rgba(20,30,60,.95), rgba(15,23,42,.95));
-  border: 1px solid rgba(55,91,210,.35); padding: 14px 18px; border-radius: 14px;}
-[data-testid="stMetricLabel"], [data-testid="stMetricLabel"] * {font-size: .88rem; color: #cbd5e1 !important;}
-[data-testid="stMetricValue"] {font-size: 1.45rem; color: #f8fafc !important;}
-</style>""", unsafe_allow_html=True)
+    ui.inject("link")
 
 
 STRETCH = {"width": "stretch"} if _st_version() >= (1, 50) else {"use_container_width": True}
@@ -1001,8 +994,11 @@ def live_link():
 
 def main_link():
     inject_css()
-    st.title("🔗 LINK Monitor — Chainlink")
     data, src = load_link()
+    ui.page_header("Chainlink (LINK)", "Xu hướng giá, ETF, nạp/rút sàn, staking và phái sinh.",
+                   chips=[(f"Dữ liệu {_vn((data.get('status') or {}).get('last_run_utc'))} giờ VN", "pos"),
+                          (LINK_VERSION, "muted"), ("Tham khảo, không phải khuyến nghị đầu tư", "muted")],
+                   overline="Coin đang giữ")
     df = daily_frame(data)
     if df.empty or "price" not in df:
         st.info("Chưa có dữ liệu LINK. Chạy workflow **Update BTC data** (bước 'Lấy dữ liệu LINK').")
@@ -1023,19 +1019,23 @@ def main_link():
     tr = ma_trend(df, price)
     f1, f7, f30 = flows_summary(df, 1), flows_summary(df, 7), flows_summary(df, 30)
 
-    m = st.columns(5)
-    m[0].metric("Giá LINK", fmt_price(price), f"{live['change_24h']:+.2f}% 24h" if live.get("change_24h") is not None else None)
-    m[1].metric(f"Vị thế {qty:,.0f} LINK", fmt_big_usd(qty * price))
-    m[2].metric("Điểm tổng hợp", f"{rep['score']:.0f}/100" if rep else "N/A", rep["verdict"] if rep else None, delta_color="off")
-    m[3].metric("Giá vốn ước tính thị trường", fmt_price(mm.get("realized_price")),
-                f"{mm['loss_pct']:.0f}% cung đang lỗ" if mm.get("loss_pct") is not None else None, delta_color="off")
-    m[4].metric("Đang stake (Chainlink v0.2)", fmt_link(f7.get("stake_total_now")),
-                fmt_link(f7.get("stake_total_chg"), signed=True) + " / 7 ngày" if f7.get("stake_total_chg") is not None else None,
-                delta_color="off")
-    cap(f"{LINK_VERSION} · dữ liệu {src} · cập nhật {_vn((data.get('status') or {}).get('last_run_utc'))} giờ VN. "
-        "Tham khảo, không phải khuyến nghị đầu tư.")
+    chg = live.get("change_24h")
+    rp = mm.get("realized_price")
+    ui.kpis([
+        {"label": "Giá LINK", "value": fmt_price(price), "delta": f"{chg:+.2f}% 24h" if chg is not None else None,
+         "tone": ui.tone_of(chg)},
+        {"label": f"Vị thế {qty:,.0f} LINK", "value": fmt_big_usd(qty * price)},
+        {"label": "Điểm tổng hợp", "value": f"{rep['score']:.0f}/100" if rep else "N/A",
+         "sub": ui.clean(rep["verdict"]) if rep else None},
+        {"label": "Giá vốn ước tính", "value": fmt_price(rp),
+         "delta": f"{mm['loss_pct']:.0f}% cung đang lỗ" if mm.get("loss_pct") is not None else None,
+         "tone": "neg" if (mm.get("loss_pct") or 0) > 50 else "neutral"},
+        {"label": "Đang stake (v0.2)", "value": fmt_link(f7.get("stake_total_now")),
+         "delta": (fmt_link(f7.get("stake_total_chg"), signed=True) + " / 7 ngày") if f7.get("stake_total_chg") is not None else None,
+         "tone": ui.tone_of(f7.get("stake_total_chg"))},
+    ], cols=5)
 
-    tabs = st.tabs(["📊 Tổng quan", "🏦 Dòng tiền (ETF · sàn)", "🔒 Staking", "📈 Phái sinh", "📰 Tin tức"])
+    tabs = st.tabs(["Tổng quan", "Dòng tiền (ETF · sàn)", "Staking", "Phái sinh", "Tin tức"])
     with tabs[0]:
         tab_overview(df, price, rep, tr, sup, res)
     with tabs[1]:
@@ -1050,13 +1050,18 @@ def main_link():
 
 def tab_overview(df, price, rep, tr, sup, res):
     if rep:
-        mk(f"### {rep['verdict']} — {rep['score']:.0f}/100")
-        rows = []
-        for c in rep["categories"]:
-            icon = "⚪" if c["score"] is None else ("🟢" if c["score"] > 0.2 else ("🔴" if c["score"] < -0.2 else "🟡"))
-            rows.append({"Nhóm": c["name"], "Đèn": icon, "Trọng số": f"{c['weight'] * 100:.0f}%",
-                         "Tín hiệu": " · ".join(f"{s['light']} {s['label']}: {s['detail']}" for s in c["signals"])})
-        show_df(pd.DataFrame(rows))
+        tone = "pos" if rep["score"] >= 55 else ("neg" if rep["score"] <= 45 else "warn")
+        ui.verdict(rep["verdict"], None, tone=tone, score=rep["score"], score_label="điểm /100")
+        st.write("")
+        ui.category_cards([{"name": c["name"], "weight": c["weight"], "score": c["score"],
+                            "signals": [(sg["light"], sg["label"], sg["detail"]) for sg in c["signals"]]}
+                           for c in rep["categories"]])
+        with st.expander("Chi tiết từng tín hiệu"):
+            for c in rep["categories"]:
+                mk(f"**{c['name']}** — trọng số {c['weight'] * 100:.0f}%")
+                for sg in c["signals"]:
+                    mk(f"{sg['light']} {sg['label']}: {sg['detail']}")
+        ui.section("Xu hướng giá")
     m = st.columns(4)
     m[0].metric("MA50", fmt_price(tr.get("ma50")), f"giá {tr['vs_ma50']:+.1f}%" if tr.get("vs_ma50") is not None else None)
     m[1].metric("MA200", fmt_price(tr.get("ma200")), f"giá {tr['vs_ma200']:+.1f}%" if tr.get("vs_ma200") is not None else None)
@@ -1091,7 +1096,7 @@ def tab_overview(df, price, rep, tr, sup, res):
 
 
 def tab_flows(df, edf, es, f1, f7, f30, data):
-    st.subheader("🏦 ETF LINK giao ngay (Mỹ)")
+    ui.section("🏦 ETF LINK giao ngay (Mỹ)")
     if edf is None or edf.empty:
         st.info("Chưa có dữ liệu ETF LINK (app BTC lấy từ SoSoValue).")
     else:
@@ -1109,7 +1114,7 @@ def tab_flows(df, edf, es, f1, f7, f30, data):
         if es.get("funds"):
             cap("Phiên gần nhất theo quỹ: " + " · ".join(f"{k} {fmt_big_usd(v, signed=True)}" for k, v in es["funds"].items()))
 
-    st.subheader("🔁 LINK nạp/rút trên các ví sàn")
+    ui.section("🔁 LINK nạp/rút trên các ví sàn")
     m = st.columns(4)
     m[0].metric("Đang nằm trên ví sàn", fmt_link(f7.get("ex_total_now")))
     m[1].metric("Ròng 24h", fmt_link(f1.get("ex_flow"), signed=True) if f1.get("ex_flow") is not None else "N/A",
@@ -1137,7 +1142,7 @@ def tab_flows(df, edf, es, f1, f7, f30, data):
 
 
 def tab_staking(df):
-    st.subheader("🔒 Chainlink Staking v0.2")
+    ui.section("🔒 Chainlink Staking v0.2")
     if "stake_total" not in df or df.stake_total.dropna().empty:
         st.info("Đang bắt đầu ghi số dư pool staking.")
         return
@@ -1158,7 +1163,7 @@ def tab_staking(df):
 
 
 def tab_derivs(df):
-    st.subheader("📈 Phái sinh LINK (OKX · Hyperliquid)")
+    ui.section("📈 Phái sinh LINK (OKX · Hyperliquid)")
     d = df[df.date >= df.date.max() - timedelta(days=120)]
     m = st.columns(4)
     for i, (col, lab, fmt) in enumerate((("funding_apr", "Funding OKX (năm hóa)", lambda v: f"{v:+.1f}%"),
@@ -1186,7 +1191,7 @@ def tab_derivs(df):
 
 
 def tab_news(news):
-    st.subheader("📰 Tin Chainlink 7 ngày")
+    ui.section("📰 Tin Chainlink 7 ngày")
     if not news:
         st.info("Chưa có tin.")
         return
