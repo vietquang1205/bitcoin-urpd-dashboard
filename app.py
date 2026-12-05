@@ -41,7 +41,7 @@ import streamlit as st
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 
-APP_VERSION = "V76"
+APP_VERSION = "V77"
 UPDATE_MODE = "--update-data" in sys.argv
 
 URPD_FILE = "urpd_history.json"
@@ -2342,6 +2342,7 @@ def build_daily_report(status):
                                                    f"{s['label']}: {s['detail']}" for s in c["signals"]]}
                                       for c in comp["categories"]]} if comp else None),
         "hodl_1y2y": _hodl_report(),
+        "hodl_lth": _waves_report(),
         "events_7d": events, "news_48h": news,
         "data_errors": {k: (status.get(k) or {}).get("errors") for k in ("urpd", "research", "realized", "onchain", "etf",
                                                                           "market_extra")
@@ -4201,8 +4202,7 @@ def load_hodl():
     return hodl_frame(df), source, upd
 
 
-def page_hodl():
-    st.title("⏳ Holder 1–2 năm — gom hay xả?")
+def _tab_hodl_1y2y():
     df, source, upd = load_hodl()
     if df.empty:
         st.info("Chưa có dữ liệu. Chạy workflow **Update BTC data** (lần đầu lấy toàn bộ lịch sử từ Bitview).")
@@ -4298,6 +4298,280 @@ def page_hodl():
 
 
 # =============================================================================
+# V77 — HODL WAVES DÀI HẠN (1–2 năm … trên 10 năm) + HOLDER DÀI HẠN (LTH) GOM HAY XẢ — nguồn Bitview (miễn phí)
+# Trang đọc thẳng Bitview khi mở (cache 12 giờ) → không cần lưu file lịch sử lớn vào repo.
+# =============================================================================
+WAVE_BANDS = [   # (khóa, tên, các nhóm tuổi của Bitview, màu) — gộp giống nhóm của Glassnode
+    ("1y2y", "1–2 năm", ["1y_to_18m", "18m_to_2y"], "#d9e08f"),
+    ("2y3y", "2–3 năm", ["2y_to_3y"], "#a3e635"),
+    ("3y5y", "3–5 năm", ["3y_to_4y", "4y_to_5y"], "#34d399"),
+    ("5y7y", "5–7 năm", ["5y_to_6y", "6y_to_7y"], "#22d3ee"),
+    ("7y10y", "7–10 năm", ["7y_to_8y", "8y_to_10y"], "#60a5fa"),
+    ("10y", "Trên 10 năm", ["10y_to_12y", "12y_to_15y", "over_15y"], "#a78bfa"),
+]
+WAVE_FIELDS = {"cs": "capital_share", "sup": "supply", "tv": "transfer_volume_sum_24h"}
+WAVE_LTH = {"lth_sup": "lth_supply", "lth_cs": "lth_capital_share", "lth_rc": "lth_realized_cap",
+            "lth_tv": "lth_transfer_volume_sum_24h", "lth_pnl": "lth_net_realized_pnl_sum_24h", "sth_sup": "sth_supply"}
+
+
+def _wave_series_map():
+    m = {"date": "date", "price": "price_close", **WAVE_LTH}
+    for _, _, cohorts, _ in WAVE_BANDS:
+        for c in cohorts:
+            for k, f in WAVE_FIELDS.items():
+                m[f"{k}__{c}"] = f"age_{c}_{f}"
+    return m
+
+
+def fetch_waves(start=HODL_FIRST_IDX, workers=6):
+    """Tải song song mọi series cần cho HODL waves từ Bitview. Trả DataFrame theo ngày (đã gộp theo nhóm)."""
+    smap = _wave_series_map()
+
+    def one(item):
+        key, series = item
+        for attempt in range(3):
+            try:
+                return key, bitview_series(series, start)
+            except Exception as e:
+                err = e
+                time.sleep(1.5 * (attempt + 1))
+        raise RuntimeError(f"{series}: {err}")
+
+    with ThreadPoolExecutor(max_workers=workers) as ex:
+        cols = dict(ex.map(one, smap.items()))
+    s0, dates = cols.pop("date")
+    n = len(dates)
+    data = {"date": pd.to_datetime(pd.Series(dates), errors="coerce")}
+    for key, (sk, vals) in cols.items():
+        arr = np.full(n, np.nan)
+        for i in range(n):
+            j = i + s0 - sk
+            if 0 <= j < len(vals):
+                v = safe_float(vals[j])
+                if v is not None:
+                    arr[i] = v
+        data[key] = arr
+    df = pd.DataFrame(data).dropna(subset=["date"])
+    for b, _, cohorts, _ in WAVE_BANDS:
+        for k in WAVE_FIELDS:
+            parts = [df[f"{k}__{c}"] for c in cohorts if f"{k}__{c}" in df.columns]
+            df[f"{k}_{b}"] = pd.concat(parts, axis=1).sum(axis=1, min_count=1) if parts else np.nan
+    df = df[[c for c in df.columns if "__" not in c]]
+    keys = [b for b, *_ in WAVE_BANDS]
+    df["sup_ge1y"] = df[[f"sup_{b}" for b in keys]].sum(axis=1, min_count=1)
+    df["cs_ge1y"] = df[[f"cs_{b}" for b in keys]].sum(axis=1, min_count=1)
+    df["tv_ge1y"] = df[[f"tv_{b}" for b in keys]].sum(axis=1, min_count=1)
+    df["lth_rp"] = df["lth_rc"] / df["lth_sup"].replace(0, np.nan)
+    df = df[df.date >= pd.Timestamp("2010-12-01")]
+    today = pd.Timestamp(utc_today())
+    df = df[df.date < today]                     # bỏ ngày hôm nay (chưa chốt)
+    return df.sort_values("date").reset_index(drop=True)
+
+
+def _spent_verdict(ratio):
+    if ratio is None or not np.isfinite(ratio):
+        return "⚪ Chưa đủ dữ liệu"
+    if ratio >= 1.5:
+        return "🔴 Xả mạnh"
+    if ratio >= 1.2:
+        return "🟠 Bán nhiều hơn thường"
+    if ratio <= 0.8:
+        return "🟢 Giữ chặt"
+    return "🟡 Bình thường"
+
+
+def waves_summary(df):
+    """Bảng điểm từng nhóm + kết luận holder dài hạn (LTH ≥ 155 ngày) đang gom hay xả."""
+    if df is None or df.empty or len(df) < 120:
+        return None
+    last = df.iloc[-1]
+
+    def back(col, days):
+        old = df[df.date <= last.date - pd.Timedelta(days=days)]
+        v = old.iloc[-1][col] if not old.empty else np.nan
+        return float(v) if pd.notna(v) else None
+
+    def ratio(col):
+        a, b = df[col].tail(7).mean(), df[col].tail(90).mean()
+        return float(a / b) if b and np.isfinite(b) and b > 0 else None
+
+    bands = []
+    for b, name, _, _ in WAVE_BANDS:
+        cs, sup = float(last[f"cs_{b}"]), float(last[f"sup_{b}"])
+        r = ratio(f"tv_{b}")
+        cs30, sup30 = back(f"cs_{b}", 30), back(f"sup_{b}", 30)
+        bands.append({"key": b, "name": name, "cs": round(cs, 2), "cs_chg_30d": round(cs - cs30, 2) if cs30 is not None else None,
+                      "supply": round(sup), "supply_chg_30d": round(sup - sup30) if sup30 is not None else None,
+                      "spent_7d_avg": round(float(df[f"tv_{b}"].tail(7).mean())),
+                      "spent_ratio": round(r, 2) if r else None, "verdict": _spent_verdict(r)})
+    lth, lth7, lth30 = float(last.lth_sup), back("lth_sup", 7), back("lth_sup", 30)
+    ge1, ge1_30 = float(last.sup_ge1y), back("sup_ge1y", 30)
+    d30 = lth - lth30 if lth30 is not None else 0.0
+    r_lth = ratio("lth_tv")
+    pnl7 = float(df.lth_pnl.tail(7).sum())
+    if d30 > 0 and (r_lth or 1) < 1.2:
+        verdict = "🟢 Holder dài hạn đang GIỮ / GOM — lượng coin trong tay họ tăng, bán ra ít"
+    elif d30 > 0:
+        verdict = "🟡 Giằng co — coin vẫn tích lũy thêm vào nhóm dài hạn nhưng họ bán ra nhiều hơn thường"
+    elif pnl7 < 0:
+        verdict = "🔴 Holder dài hạn đang XẢ — bán LỖ (đầu hàng)"
+    else:
+        verdict = "🟠 Holder dài hạn đang XẢ — chốt LỜI"
+    rp = float(last.lth_rp) if pd.notna(last.lth_rp) else None
+    return {
+        "date": day_str(last.date), "price": float(last.price) if pd.notna(last.price) else None,
+        "verdict": verdict,
+        "lth_supply": round(lth), "lth_chg_7d": round(lth - lth7) if lth7 is not None else None,
+        "lth_chg_30d": round(d30) if lth30 is not None else None,
+        "lth_cs": round(float(last.lth_cs), 2), "lth_realized_price": round(rp) if rp else None,
+        "lth_profit_pct": round((float(last.price) / rp - 1) * 100, 1) if rp and pd.notna(last.price) else None,
+        "lth_spent_1d": round(float(last.lth_tv)), "lth_spent_7d_avg": round(float(df.lth_tv.tail(7).mean())),
+        "lth_spent_ratio": round(r_lth, 2) if r_lth else None, "lth_pnl_1d": round(float(last.lth_pnl)),
+        "lth_pnl_7d": round(pnl7),
+        "ge1y_supply": round(ge1), "ge1y_chg_30d": round(ge1 - ge1_30) if ge1_30 is not None else None,
+        "ge1y_cs": round(float(last.cs_ge1y), 2),
+        "total_supply": round(float(last.lth_sup) + float(last.sth_sup)),
+        "bands": bands,
+    }
+
+
+def _waves_report():
+    """Tóm tắt cho daily_report.json (chỉ tải 400 ngày gần nhất — nhẹ)."""
+    try:
+        sm = waves_summary(fetch_waves(start=-400, workers=4))
+        return sm
+    except Exception as e:
+        return {"error": redact(e)[:200]}
+
+
+@st.cache_data(ttl=43200, show_spinner="Đang tải HODL waves từ Bitview (lần đầu ~10 giây)…")
+def load_waves():
+    return fetch_waves()
+
+
+def _tab_hodl_waves():
+    try:
+        df = load_waves()
+    except Exception as e:
+        st.warning(f"Không tải được dữ liệu từ Bitview lúc này ({redact(e)[:120]}). Thử lại sau ít phút — tab "
+                   "'Nhóm 1–2 năm' vẫn dùng dữ liệu đã lưu.")
+        return
+    sm = waves_summary(df)
+    if not sm:
+        st.info("Dữ liệu còn quá ngắn.")
+        return
+    mk(f"### {sm['verdict']}")
+    cap(f"Dữ liệu chốt ngày {sm['date']} · nguồn Bitview (Bitcoin Research Kit, định nghĩa tuổi coin giống Glassnode) · "
+        "tự làm mới mỗi 12 giờ. Holder dài hạn (LTH) = coin nằm im ≥ 155 ngày.")
+    m = st.columns(5)
+    m[0].metric("Coin trong tay holder dài hạn", f"{sm['lth_supply'] / 1e6:.2f}tr BTC",
+                fmt_btc(sm["lth_chg_30d"], signed=True) + " / 30 ngày" if sm["lth_chg_30d"] is not None else None)
+    m[1].metric("7 ngày qua", fmt_btc(sm["lth_chg_7d"], signed=True) if sm["lth_chg_7d"] is not None else "N/A",
+                "đang tăng = giữ/gom" if (sm["lth_chg_7d"] or 0) > 0 else "đang giảm = xả", delta_color="off")
+    m[2].metric("Coin ≥ 1 năm", f"{sm['ge1y_supply'] / 1e6:.2f}tr BTC",
+                fmt_btc(sm["ge1y_chg_30d"], signed=True) + " / 30 ngày" if sm["ge1y_chg_30d"] is not None else None)
+    m[3].metric("LTH bán/chuyển (TB 7 ngày)", fmt_btc(sm["lth_spent_7d_avg"]),
+                f"×{sm['lth_spent_ratio']:.2f} so với TB 90 ngày" if sm["lth_spent_ratio"] else None, delta_color="inverse")
+    m[4].metric("LTH lãi/lỗ đã chốt 7 ngày", fmt_big_usd(sm["lth_pnl_7d"], signed=True),
+                "bán lỗ" if sm["lth_pnl_7d"] < 0 else "chốt lời", delta_color="normal" if sm["lth_pnl_7d"] >= 0 else "inverse")
+
+    # ---- Biểu đồ 1: HODL waves (giống Glassnode)
+    st.subheader("🌊 Realized Cap HODL Waves & giá BTC")
+    names = [n for _, n, _, _ in WAVE_BANDS]
+    c1, c2, c3 = st.columns([3, 1.2, 1.6])
+    pick = c1.multiselect("Nhóm tuổi coin", names, default=["1–2 năm"], key="waves_pick")
+    measure = c1.radio("Đo theo", ["Vốn (Realized Cap) — giống Glassnode", "Lượng coin (BTC)"], index=0, horizontal=True,
+                       key="waves_measure", help="Nhóm rất già (trên 5–10 năm) mua giá rất thấp nên gần như không hiện "
+                                                 "khi đo theo vốn — chọn 'Lượng coin' để thấy họ.")
+    by_coin = measure.startswith("Lượng")
+    stack = c2.toggle("Chồng lớp", value=False, key="waves_stack",
+                      help="Bật: các nhóm xếp chồng lên nhau (tổng = phần vốn nằm trong tay người giữ ≥ 1 năm).")
+    span = c3.radio("Khoảng", ["Tất cả", "5 năm", "2 năm", "1 năm"], index=0, horizontal=True, key="waves_span")
+    w = df if span == "Tất cả" else df[df.date >= df.date.max() - pd.Timedelta(days={"5 năm": 1826, "2 năm": 730, "1 năm": 365}[span])]
+    total_sup = (w.lth_sup + w.sth_sup).replace(0, np.nan)
+    fig = make_subplots(specs=[[{"secondary_y": True}]])
+    for b, name, _, color in WAVE_BANDS:
+        if name not in pick:
+            continue
+        rgb = tuple(int(color[i:i + 2], 16) for i in (1, 3, 5))
+        yv = (w[f"sup_{b}"] / total_sup * 100) if by_coin else w[f"cs_{b}"]
+        fig.add_scatter(x=w.date, y=yv, name=f"{name} (%)", mode="lines",
+                        line=dict(color=color, width=1.2), fill="tonexty" if stack else "tozeroy",
+                        stackgroup="w" if stack else None, fillcolor=f"rgba({rgb[0]},{rgb[1]},{rgb[2]},{0.75 if stack else 0.45})",
+                        secondary_y=False, hovertemplate=f"%{{x|%d/%m/%Y}}<br>{name}: %{{y:.1f}}%<extra></extra>")
+    fig.add_scatter(x=w.date, y=w.price, name="Giá BTC", mode="lines", line=dict(color="#f8fafc", width=1.6),
+                    secondary_y=True, hovertemplate="%{x|%d/%m/%Y}<br>Giá: $%{y:,.0f}<extra></extra>")
+    style_fig(fig, 560)
+    fig.update_yaxes(title_text="% lượng coin" if by_coin else "% Realized Cap", ticksuffix="%", rangemode="tozero",
+                     secondary_y=False)
+    fig.update_yaxes(title_text="Giá BTC (log)", type="log", tickprefix="$", showgrid=False, secondary_y=True)
+    show_fig(fig, "waves_chart")
+    cap("Mỗi vùng màu = phần trăm **vốn thực (Realized Cap)** của BTC đang nằm trong coin thuộc nhóm tuổi đó. "
+        "Đây là ảnh chụp **ai đang giữ**, không phải lượng mua mới — xem mục 'Cách đọc' bên dưới.")
+
+    # ---- Bảng điểm từng nhóm
+    st.subheader("📋 Từng nhóm đang làm gì?")
+    show_df(pd.DataFrame([{
+        "Nhóm": b["name"], "% Realized Cap": f"{b['cs']:.1f}%",
+        "Đổi 30 ngày": "—" if b["cs_chg_30d"] is None else f"{b['cs_chg_30d']:+.1f} điểm",
+        "Đang giữ": f"{b['supply'] / 1e6:.2f}tr BTC ({b['supply'] / max(sm['total_supply'], 1) * 100:.1f}% lượng coin)",
+        "Lượng coin 30 ngày": "—" if b["supply_chg_30d"] is None else fmt_btc(b["supply_chg_30d"], signed=True),
+        "Bán/chuyển TB 7 ngày": fmt_btc(b["spent_7d_avg"]),
+        "So với TB 90 ngày": "—" if not b["spent_ratio"] else f"×{b['spent_ratio']:.2f}",
+        "Hành vi": b["verdict"]} for b in sm["bands"]]))
+    cap("**Hành vi** dựa trên lượng coin của nhóm bị bán/chuyển đi mỗi ngày (TB 7 ngày so với TB 90 ngày): "
+        "≤ ×0,8 giữ chặt · ×1,2–1,5 bán nhiều hơn thường · ≥ ×1,5 xả mạnh. Nhóm càng già mà xả mạnh càng đáng chú ý "
+        "(người giữ lâu năm hiếm khi bán).")
+
+    # ---- Biểu đồ 2: LTH gom hay xả (thay đổi lượng coin 30 ngày)
+    st.subheader("📈 Holder dài hạn đang gom hay xả? (thay đổi lượng coin 30 ngày)")
+    days = st.radio("Khoảng thời gian", [365, 730, 1826, 0], index=1, horizontal=True,
+                    format_func=lambda x: "Tất cả" if x == 0 else f"{x // 365} năm", key="waves_lth_days")
+    d = df.copy()
+    d["lth_d30"] = d.lth_sup - d.lth_sup.shift(30)
+    d["ge1_d30"] = d.sup_ge1y - d.sup_ge1y.shift(30)
+    if days:
+        d = d[d.date >= d.date.max() - pd.Timedelta(days=days)]
+    fig = make_subplots(specs=[[{"secondary_y": True}]])
+    fig.add_bar(x=d.date, y=d.lth_d30, name="LTH (≥155 ngày) — thay đổi 30 ngày", width=86400000,
+                marker_color=[GREEN if v >= 0 else RED for v in d.lth_d30.fillna(0)], secondary_y=False,
+                hovertemplate="%{x|%d/%m/%Y}<br>LTH 30 ngày: %{y:+,.0f} BTC<extra></extra>")
+    fig.add_scatter(x=d.date, y=d.ge1_d30, name="Coin ≥ 1 năm — thay đổi 30 ngày", mode="lines",
+                    line=dict(color="#d9e08f", width=1.6), visible="legendonly", secondary_y=False)
+    fig.add_scatter(x=d.date, y=d.price, name="Giá BTC", mode="lines", line=dict(color="#f8fafc", width=1.6),
+                    secondary_y=True)
+    fig.add_scatter(x=d.date, y=d.lth_rp, name="Giá vốn LTH", mode="lines", line=dict(color=CYAN, width=1.6, dash="dot"),
+                    secondary_y=True)
+    style_fig(fig, 480)
+    fig.update_yaxes(title_text="BTC / 30 ngày", secondary_y=False)
+    fig.update_yaxes(title_text="Giá (log)", type="log", tickprefix="$", showgrid=False, secondary_y=True)
+    show_fig(fig, "waves_lth")
+    cap("Cột **xanh** = lượng coin trong tay holder dài hạn **tăng** (họ giữ/gom nhiều hơn bán) · **đỏ** = **giảm** "
+        "(họ đang xả ra thị trường). Đỏ dài ở vùng giá cao = phân phối đỉnh; xanh kéo dài khi giá thấp = tích lũy đáy.")
+
+    with st.expander("📖 Cách đọc — màu vàng có phải là đang gom không?"):
+        mk("- **Không hẳn.** Vùng màu (vd vàng 1–2 năm) là **phần vốn đang nằm trong coin 1–2 năm tuổi**. Nó tăng khi "
+           "coin mua cách đây 1–2 năm vẫn nằm im và **già dần vào nhóm**, cộng với người mới mua ít/ rẻ hơn. "
+           "Nghĩa là: người mua 1–2 năm trước **chưa bán** — chứ không phải có người đang mua thêm.\n"
+           "- Muốn biết **gom hay xả** thật, xem 2 thứ: (1) **lượng coin trong tay holder dài hạn** tăng hay giảm "
+           "(biểu đồ dưới cùng), (2) mỗi nhóm **bán/chuyển** nhiều hay ít so với bình thường (cột 'Hành vi').\n"
+           "- Mẫu lịch sử: sóng 1–2 năm lên đỉnh (≈ 48–58%) ở **đáy thị trường gấu** (2015, 2019, 12/2022) — lúc "
+           "người mua đỉnh đã ôm đủ lâu và đa số người bán đã bán xong. Chỉ là tham khảo.\n"
+           "- Nhóm **trên 5 năm** gồm nhiều ví 'ngủ đông' (cả coin bị mất). Khi nhóm này **xả mạnh** là tín hiệu hiếm, "
+           "đáng chú ý.\n"
+           "- Số liệu khớp với Glassnode (vd ngày 28/11/2026 sóng 1–2 năm 36,46% ở cả hai nơi).")
+
+
+def page_hodl():
+    st.title("⏳ Holder dài hạn — gom hay xả?")
+    t1, t2 = st.tabs(["🌊 Tất cả nhóm (HODL Waves)", "⏳ Nhóm 1–2 năm (chi tiết)"])
+    with t1:
+        _tab_hodl_waves()
+    with t2:
+        _tab_hodl_1y2y()
+
+
+# =============================================================================
 # ĐIỂM VÀO
 # =============================================================================
 BTC_PAGES = [
@@ -4306,7 +4580,7 @@ BTC_PAGES = [
     (page_market, "Phái sinh & thanh khoản", "📈", "phai-sinh"),
     (page_urpd, "URPD", "🧱", "urpd"),
     (page_onchain, "On-chain", "⛓️", "on-chain"),
-    (page_hodl, "Holder 1–2 năm", "⏳", "holder-1-2-nam"),
+    (page_hodl, "Holder dài hạn", "⏳", "holder-1-2-nam"),
     (page_history, "Lịch sử", "🗓️", "lich-su"),
     (page_news, "Tin tức", "📰", "tin-tuc"),
 ]
