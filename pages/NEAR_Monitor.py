@@ -30,7 +30,10 @@ import streamlit as st
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 
-NEAR_VERSION = "V5.9.2"
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # để import ui_theme ở gốc repo
+import ui_theme as ui   # noqa: E402  — V5.10: giao diện chung
+
+NEAR_VERSION = "V5.10"
 UPDATE_MODE = "--update-data" in sys.argv
 FAST_MODE = "--fast" in sys.argv or os.environ.get("NEAR_FAST") == "1"   # V5.8: lần chạy nhanh mỗi giờ — chỉ quét chuyển lớn + cảnh báo
 
@@ -2438,8 +2441,8 @@ def _st_version():
 
 
 STRETCH = {"width": "stretch"} if _st_version() >= (1, 50) else {"use_container_width": True}
-BG = "#0b0f14"
-GREEN, RED, AMBER, CYAN, GREY, NEAR_GREEN = "#10b981", "#ef4444", "#f59e0b", "#22d3ee", "#94a3b8", "#00ec97"
+BG = ui.SURFACE
+GREEN, RED, AMBER, CYAN, GREY, NEAR_GREEN = ui.POS, ui.NEG, ui.WARN, ui.CYAN, ui.MUTED, "#00ec97"
 
 
 def _esc(text):
@@ -2455,10 +2458,7 @@ def cap(text, **kw):
 
 
 def style_fig(fig, height=440, hovermode="x unified"):
-    fig.update_layout(template="plotly_dark", height=height, paper_bgcolor=BG, plot_bgcolor=BG,
-                      margin=dict(l=55, r=40, t=45, b=40), hovermode=hovermode,
-                      legend=dict(orientation="h", yanchor="bottom", y=1.02, x=0, bgcolor="rgba(0,0,0,0)"))
-    return fig
+    return ui.style_fig(fig, height, hovermode)
 
 
 def show_fig(fig, key):
@@ -2470,15 +2470,7 @@ def show_df(df):
 
 
 def inject_css():
-    st.markdown("""
-<style>
-.block-container {padding-top: 2rem; max-width: 1500px;}
-[data-testid="stMetric"] {background: linear-gradient(135deg, rgba(20,40,38,.95), rgba(15,23,42,.95));
-  border: 1px solid rgba(0,236,151,.22); padding: 14px 18px; border-radius: 14px;}
-[data-testid="stMetricLabel"], [data-testid="stMetricLabel"] * {font-size: .88rem; color: #cbd5e1 !important;}
-[data-testid="stMetricValue"] {font-size: 1.45rem; color: #f8fafc !important;}
-div[data-testid="stDataFrame"] {border-radius: 12px; overflow: hidden;}
-</style>""", unsafe_allow_html=True)
+    ui.inject("near")
 
 
 def _with_price_axis(fig, prices, secondary=True):
@@ -2495,72 +2487,93 @@ def zones_table(zones):
 
 
 # ----------------------------------------------------------------------------- Tổng quan
+def _brief_rows(items):
+    rows = []
+    for b in items:
+        b = str(b).strip()
+        m = re.match(r"^([^\w(\[“$+\-−*]+)\s*(.*)$", b, re.S)
+        icon, text = (m.group(1).strip(), m.group(2)) if m else ("•", b)
+        rows.append((icon or "•", text))
+    return rows
+
+
 def tab_overview(live, df, mm, mseries, zones, wf, near_btc_30, events_note, etf=None, flowline=None):
     price = live.get("price")
     w1, w7 = group_flow(wf, "whale", 1), group_flow(wf, "whale", 7)
-
-    mk("### 📰 Hôm nay có gì thay đổi")
-    brief = daily_brief(live, df, mm, mseries, zones, w1)
-    if etf_line(etf_summary(etf)):
-        brief.append(etf_line(etf_summary(etf)))
-    if flowline:
-        brief.append(flowline)
-    mk("\n".join(f"- {b}" for b in brief) if brief else "Chưa đủ dữ liệu.")
-
-    c = st.columns(4)
-    c[0].metric("Giá NEAR", fmt_price(price), f"{live['change_24h']:+.2f}% 24h" if live.get("change_24h") is not None else None)
     mcap, _ = last_val(df, "market_cap")
-    c[1].metric("Vốn hóa", fmt_big_usd(live.get("market_cap") or mcap),
-                f"FDV {fmt_big_usd(live['fdv'])}" if live.get("fdv") else None, delta_color="off")
-    c[2].metric("Giá vốn ước tính", fmt_price(mm.get("realized_price")),
-                f"giá {(price / mm['realized_price'] - 1) * 100:+.1f}%" if mm.get("realized_price") and price else None,
-                help="Mô hình từ giá + khối lượng 1–2 năm (xem tab Giá vốn ước tính).")
-    c[3].metric("Cung ước tính đang lỗ", f"{mm['loss_pct']:.1f}%" if mm.get("loss_pct") is not None else "N/A",
-                (f"{mseries.loss_pct.iloc[-1] - mseries.loss_pct.iloc[-2]:+.1f} điểm % (1D)"
-                 if mseries is not None and len(mseries) > 1 else None), delta_color="inverse")
-
-    c = st.columns(4)
-    for i, (col, name) in enumerate((("tvl", "TVL hệ sinh thái"), ("stables", "Stablecoin trên NEAR"))):
-        v, _ = last_val(df, col)
-        ch = change_pct(df, col, 30)
-        c[i].metric(name, fmt_big_usd(v), f"{ch:+.1f}% 30D" if ch is not None else None)
+    tvl, _ = last_val(df, "tvl")
+    tvl_ch = change_pct(df, "tvl", 30)
+    stb, _ = last_val(df, "stables")
+    stb_ch = change_pct(df, "stables", 30)
     sr, _ = last_val(df, "staking_ratio")
-    ch = change_abs(df, "staking_ratio", 7)
-    c[2].metric("Tỷ lệ staking", f"{sr:.1f}%" if sr is not None else "N/A",
-                f"{ch:+.2f} điểm % 7D" if ch is not None else None)
+    sr_ch = change_abs(df, "staking_ratio", 7)
     f, _ = last_val(df, "funding_apr")
-    c[3].metric("Funding perp (năm hóa)", f"{f:+.1f}%" if f is not None else "N/A",
-                "OKX" if f is not None else None, delta_color="off")
+    loss1 = (mseries.loss_pct.iloc[-1] - mseries.loss_pct.iloc[-2]) if mseries is not None and len(mseries) > 1 else None
+    rp = mm.get("realized_price")
+    chg = live.get("change_24h")
+    ui.kpis([
+        {"label": "Giá NEAR", "value": fmt_price(price), "delta": f"{chg:+.2f}% 24h" if chg is not None else None,
+         "tone": ui.tone_of(chg)},
+        {"label": "Vốn hóa", "value": fmt_big_usd(live.get("market_cap") or mcap),
+         "sub": f"FDV {fmt_big_usd(live['fdv'])}" if live.get("fdv") else None},
+        {"label": "Giá vốn ước tính", "value": fmt_price(rp),
+         "delta": f"giá {(price / rp - 1) * 100:+.1f}%" if rp and price else None, "tone": ui.tone_of(price - rp if rp and price else None)},
+        {"label": "Cung ước tính đang lỗ", "value": f"{mm['loss_pct']:.1f}%" if mm.get("loss_pct") is not None else "N/A",
+         "delta": f"{loss1:+.1f} điểm 1 ngày" if loss1 is not None else None, "tone": ui.tone_of(loss1, inverse=True)},
+        {"label": "TVL hệ sinh thái", "value": fmt_big_usd(tvl), "delta": f"{tvl_ch:+.1f}% 30 ngày" if tvl_ch is not None else None,
+         "tone": ui.tone_of(tvl_ch)},
+        {"label": "Stablecoin trên NEAR", "value": fmt_big_usd(stb),
+         "delta": f"{stb_ch:+.1f}% 30 ngày" if stb_ch is not None else None, "tone": ui.tone_of(stb_ch)},
+        {"label": "Tỷ lệ staking", "value": f"{sr:.1f}%" if sr is not None else "N/A",
+         "delta": f"{sr_ch:+.2f} điểm 7 ngày" if sr_ch is not None else None, "tone": ui.tone_of(sr_ch)},
+        {"label": "Funding perp (năm hóa)", "value": f"{f:+.1f}%" if f is not None else "N/A", "sub": "OKX"},
+    ], cols=4)
 
-    mk("### 🎯 Vùng hỗ trợ / kháng cự (cụm giá vốn ước tính)")
-    sup, res = zones
-    a, b = st.columns(2)
-    with a:
-        mk("**🟢 Hỗ trợ (dưới giá)**")
-        if sup:
-            show_df(zones_table(sup))
+    left, right = st.columns([1.25, 1], gap="large")
+    with left:
+        ui.section("Hôm nay có gì thay đổi")
+        brief = daily_brief(live, df, mm, mseries, zones, w1)
+        if etf_line(etf_summary(etf)):
+            brief.append(etf_line(etf_summary(etf)))
+        if flowline:
+            brief.append(flowline)
+        if brief:
+            st.markdown('<div class="ui-list">' + "".join(
+                f'<div class="r"><div class="ic">{ic}</div><div>{ui._md(t)}</div></div>' for ic, t in _brief_rows(brief))
+                + "</div>", unsafe_allow_html=True)
+        else:
+            cap("Chưa đủ dữ liệu.")
+    with right:
+        ui.section("Hỗ trợ & kháng cự", "Cụm giá vốn ước tính dày nhất quanh giá.")
+        sup, res = zones
+        if sup or res:
+            mx = max([z["near"] for z in sup + res] or [1])
+            rows = [{"range": f"{fmt_price(z['low'])} – {fmt_price(z['high'])}", "btc_txt": f"{z['near'] / 1e6:,.1f}tr",
+                     "share": z["near"] / mx, "dist": z["distance_pct"], "side": "res"} for z in sorted(res, key=lambda z: -z["low"])]
+            rows.append({"side": "now"})
+            rows += [{"range": f"{fmt_price(z['low'])} – {fmt_price(z['high'])}", "btc_txt": f"{z['near'] / 1e6:,.1f}tr",
+                      "share": z["near"] / mx, "dist": z["distance_pct"], "side": "sup"} for z in sorted(sup, key=lambda z: -z["low"])]
+            ui.ladder(rows, fmt_price(price))
+            with st.expander("Kịch bản theo mức giá"):
+                if sup:
+                    mk(f"- Mất vùng **{fmt_price(sup[0]['low'])}–{fmt_price(sup[0]['high'])}** thì vùng đỡ kế tiếp là "
+                       + (f"{fmt_price(sup[1]['low'])}–{fmt_price(sup[1]['high'])}." if len(sup) > 1 else "chưa xác định."))
+                if res:
+                    mk(f"- Vượt và giữ trên **{fmt_price(res[0]['low'])}–{fmt_price(res[0]['high'])}** thì vùng cản kế tiếp là "
+                       + (f"{fmt_price(res[1]['low'])}–{fmt_price(res[1]['high'])}." if len(res) > 1 else "chưa xác định."))
         else:
             cap("Chưa có dữ liệu.")
-    with b:
-        mk("**🔴 Kháng cự (trên giá)**")
-        if res:
-            show_df(zones_table(res))
-        else:
-            cap("Chưa có dữ liệu.")
-    if sup:
-        mk(f"- Mất vùng **{fmt_price(sup[0]['low'])}–{fmt_price(sup[0]['high'])}** thì vùng đỡ kế tiếp là "
-           + (f"{fmt_price(sup[1]['low'])}–{fmt_price(sup[1]['high'])}." if len(sup) > 1 else "chưa xác định."))
-    if res:
-        mk(f"- Vượt và giữ trên **{fmt_price(res[0]['low'])}–{fmt_price(res[0]['high'])}** thì vùng cản kế tiếp là "
-           + (f"{fmt_price(res[1]['low'])}–{fmt_price(res[1]['high'])}." if len(res) > 1 else "chưa xác định."))
 
-    mk("### 🚦 Tín hiệu tổng hợp")
     rows, g, r, verdict = build_signals(price, df, mm, mseries, w7, near_btc_30)
-    mk(f"#### {verdict}")
-    cap(f"{g} 🟢 · {len(rows) - g - r} 🟡 · {r} 🔴 trên {len(rows)} tín hiệu. "
-        "Chỉ báo đếm tín hiệu — không phải xác suất, dự báo hay khuyến nghị mua/bán.")
+    ui.section("Đèn tín hiệu", f"{g} xanh · {len(rows) - g - r} vàng · {r} đỏ trên {len(rows)} tín hiệu — đếm tín hiệu, "
+                               "không phải dự báo hay khuyến nghị mua/bán.")
+    ui.verdict(verdict, None, tone=ui.tone_from_icon(verdict))
     if rows:
-        show_df(pd.DataFrame(rows, columns=["Tín hiệu", "Đèn", "Giá trị", "Cách đọc"]))
+        st.write("")
+        ui.key_list([(f"{x[1]} {x[0]}", x[2]) for x in rows], wide=True)
+        with st.expander("Cách đọc từng tín hiệu"):
+            for x in rows:
+                mk(f"{x[1]} **{x[0]}** — {x[3]}")
     if events_note:
         cap(events_note)
 
@@ -2608,7 +2621,7 @@ def tab_cost_basis(version, price, df):
     show_fig(fig, "near_cb")
     cap("🟢 giá vốn dưới giá hiện tại (đang lãi) · 🔴 trên giá (đang lỗ) · nền xanh/đỏ = vùng hỗ trợ/kháng cự.")
 
-    mk("#### 🌡️ Giá vốn ước tính theo thời gian")
+    ui.section("🌡️ Giá vốn ước tính theo thời gian")
     z = model["snaps"]
     positive = z[z > 0]
     zmax = float(np.percentile(positive, 99)) if positive.size else 1.0
@@ -2622,7 +2635,7 @@ def tab_cost_basis(version, price, df):
     heat.update_yaxes(range=[float(np.min(model["prices"])) * 0.8, float(np.max(model["prices"])) * 1.1], tickprefix="$")
     show_fig(heat, "near_cb_heat")
 
-    with st.expander("🧠 Mô hình giá vốn ước tính hoạt động thế nào?"):
+    with st.expander("Mô hình giá vốn ước tính hoạt động thế nào?"):
         mk("- NEAR không có UTXO nên **không đo được** giá vốn on-chain như URPD của BTC. Đây là **mô hình ước tính** "
            "từ giá và tổng khối lượng giao dịch (CoinGecko) theo ngày.\n"
            "- Mỗi ngày, một phần nguồn cung = hệ số luân chuyển × khối lượng / cung lưu hành được coi là đã đổi chủ, "
@@ -2631,7 +2644,7 @@ def tab_cost_basis(version, price, df):
            "vùng nào vẫn dày ở mọi hệ số là vùng đáng tin hơn.\n"
            "- Dùng để tham khảo vùng giá có nhiều người mua — không phải dữ liệu ví thật.")
 
-    mk("#### 📊 Volume profile ngắn hạn (khối lượng khớp theo vùng giá)")
+    ui.section("📊 Volume profile ngắn hạn (khối lượng khớp theo vùng giá)")
     days = st.radio("Khoảng", [30, 60], index=1, horizontal=True, format_func=lambda x: f"{x} ngày", key="near_vp_days")
     candles, src, err = candles_cached(days)
     if candles is None or candles.empty:
@@ -2662,7 +2675,7 @@ def tab_cost_basis(version, price, df):
 def tab_ecosystem(df, prices, days):
     d = df[df["date"] >= df["date"].max() - timedelta(days=days - 1)] if not df.empty else df
     if "tvl" in d.columns or "stables" in d.columns:
-        mk("#### 🏦 TVL & stablecoin trên NEAR")
+        ui.section("🏦 TVL & stablecoin trên NEAR")
         fig = make_subplots(specs=[[{"secondary_y": True}]])
         for col, name, color in (("tvl", "TVL", NEAR_GREEN), ("stables", "Stablecoin", CYAN)):
             if col in d.columns and d[col].notna().any():
@@ -2673,7 +2686,7 @@ def tab_ecosystem(df, prices, days):
         fig.update_yaxes(title_text="Giá NEAR", tickprefix="$", showgrid=False, secondary_y=True)
         show_fig(fig, "near_tvl")
     if "dex_volume" in d.columns and d["dex_volume"].notna().any():
-        mk("#### 🔁 Khối lượng DEX trên NEAR (USD/ngày)")
+        ui.section("🔁 Khối lượng DEX trên NEAR (USD/ngày)")
         dv = d.dropna(subset=["dex_volume"])
         fig = go.Figure(go.Bar(x=dv.date, y=dv.dex_volume, marker_color=NEAR_GREEN, name="DEX volume"))
         fig.add_scatter(x=dv.date, y=dv.dex_volume.rolling(7, min_periods=1).mean(), name="TB 7 ngày",
@@ -2681,7 +2694,7 @@ def tab_ecosystem(df, prices, days):
         style_fig(fig, 340)
         show_fig(fig, "near_dex")
 
-    mk("#### 🔒 Staking & lạm phát")
+    ui.section("🔒 Staking & lạm phát")
     m = st.columns(4)
     for i, (col, name, fmt) in enumerate((("total_stake", "Tổng NEAR đang stake", fmt_near),
                                           ("staking_ratio", "Tỷ lệ staking", lambda v: f"{v:.1f}%"),
@@ -2710,7 +2723,7 @@ def tab_ecosystem(df, prices, days):
         cap("Lịch sử staking được ghi từ ngày bắt đầu chạy GitHub Actions và dày dần theo thời gian.")
 
     if "txns" in df.columns and df["txns"].notna().any():
-        mk("#### 🌐 Hoạt động mạng (NearBlocks)")
+        ui.section("🌐 Hoạt động mạng (NearBlocks)")
         fig = make_subplots(specs=[[{"secondary_y": True}]])
         fig.add_bar(x=d.date, y=d.get("txns"), name="Giao dịch/ngày", marker_color="rgba(0,236,151,.6)", secondary_y=False)
         if "active_accounts" in d.columns:
@@ -2787,7 +2800,7 @@ def tab_whales(wf, repo):
                                     if group_flow(wf, t, n) is not None else "—" for n in (1, 7, 30)}})
     show_df(pd.DataFrame(rows))
     if wf["date"].nunique() >= 2:
-        mk("#### Dòng ròng tích lũy theo nhóm (so với ngày đầu có dữ liệu)")
+        ui.section("Dòng ròng tích lũy theo nhóm (so với ngày đầu có dữ liệu)")
         fig = go.Figure()
         for t in types:
             g = wf[wf.type == t]
@@ -2841,7 +2854,7 @@ def tab_trend(df, btc, days, mseries):
         r = r[r.date >= r.date.max() - timedelta(days=days - 1)] if not r.empty else r
         if len(r) > 5:
             r["ratio"] = r.price / r.btc_price * 1e5
-            mk("#### ⚖️ NEAR/BTC (× 100.000)")
+            ui.section("⚖️ NEAR/BTC (× 100.000)")
             fig = go.Figure(go.Scatter(x=r.date, y=r.ratio, line=dict(color=NEAR_GREEN, width=2), name="NEAR/BTC"))
             style_fig(fig, 300)
             show_fig(fig, "near_btc")
@@ -2917,7 +2930,7 @@ def tab_flows(data):
         style_fig(fig, 340)
         fig.update_yaxes(title_text="NEAR / ngày")
         show_fig(fig, "near_stake_flows")
-        mk("#### Sự kiện lớn gần đây (≥ 50.000 NEAR)")
+        ui.section("Sự kiện lớn gần đây (≥ 50.000 NEAR)")
         recent = ev.sort_values("time_utc", ascending=False).head(40)
         show_df(pd.DataFrame({"Thời gian": recent.time_utc.map(_vn), "Loại": recent.kind.map(KIND_VI),
                               "Số NEAR": recent.amount.map(lambda x: f"{x:,.0f}"),
@@ -2935,11 +2948,11 @@ def tab_flows(data):
                 rows.append({"Người ủy thác": _short(acct), "Pool": _short(pool), "Đang hủy stake": f"{u:,.0f}",
                              "Trạng thái": "✅ Rút được" if cw else "⏳ Chờ mở khóa", "_u": u})
     if rows:
-        mk("#### NEAR đang hủy stake (chưa rút) — lớn nhất")
+        ui.section("NEAR đang hủy stake (chưa rút) — lớn nhất")
         show_df(pd.DataFrame(rows).sort_values("_u", ascending=False).drop(columns="_u").head(25))
 
     st.divider()
-    mk("### 🐋 Chuyển lớn (≥ 50.000 NEAR)")
+    ui.section("🐋 Chuyển lớn (≥ 50.000 NEAR)")
     if not data.get("transfers_last_utc"):
         st.info("Chưa quét chuyển lớn. Module chạy mỗi lần workflow chạy (chỉ gọi NearBlocks cho ví có thay đổi).")
         return
@@ -3001,7 +3014,7 @@ def tab_flows(data):
 def tab_sell_alerts(data):
     al = list(reversed(data.get("sell_alerts") or []))
     st.divider()
-    mk("### 🚨 Cảnh báo ví lớn đưa NEAR lên sàn")
+    ui.section("🚨 Cảnh báo ví lớn đưa NEAR lên sàn")
     cap(f"🔴 nạp sàn ≥ {ALERT_BIG:,} NEAR, hoặc vừa hủy stake rồi nạp ≥ {ALERT_AFTER_UNSTAKE:,} · 🟠 cá voi/ví con nạp ≥ "
         f"{ALERT_WHALE:,}, 1 ví nạp nhỏ giọt ≥ {ALERT_DRIP_24H:,}/24h, tổng nạp ≥ {ALERT_TOTAL_24H:,}/24h · 🟡 hủy stake ≥ "
         f"{ALERT_UNSTAKE:,} (báo trước). Có TELEGRAM_BOT_TOKEN + TELEGRAM_CHAT_ID thì gửi Telegram ngay mỗi lần app chạy.")
@@ -3022,7 +3035,7 @@ def tab_sell_alerts(data):
 def tab_children(data):
     ch = data.get("children") or {}
     st.divider()
-    mk("### 🧩 Ví con của cá mập (chia nhỏ để giấu)")
+    ui.section("🧩 Ví con của cá mập (chia nhỏ để giấu)")
     cap(f"Khi cá voi (ví 'whale' trong watchlist, ví vừa hủy stake/rút) hoặc ví con của họ chuyển ≥ {CHILD_MIN:,} NEAR "
         f"sang một ví mới, app ghi ví đó là **ví con** và theo dõi lâu dài — chỉ bỏ khi ví không còn NEAR (kể cả stake) và "
         f"đứng im quá {CHILD_IDLE_DROP_DAYS} ngày (tối đa {CHILD_MAX_DEPTH} tầng, "
@@ -3063,39 +3076,29 @@ def tab_report(live, df, mm, mseries, zones, wf, news, version, etf=None, flows=
         return
     head, cond, agree = outlook_text(rep, zones)
 
-    left, right = st.columns([1, 2])
-    with left:
-        g = go.Figure(go.Indicator(
-            mode="gauge+number", value=rep["score"], number={"suffix": "/100", "font": {"size": 34}, "valueformat": ".0f"},
-            gauge={"axis": {"range": [0, 100]}, "bar": {"color": "#f8fafc", "thickness": 0.25},
-                   "steps": [{"range": [0, 35], "color": "#7f1d1d"}, {"range": [35, 45], "color": "#9a3412"},
-                             {"range": [45, 55], "color": "#78716c"}, {"range": [55, 65], "color": "#166534"},
-                             {"range": [65, 100], "color": "#15803d"}]}))
-        g.update_layout(height=230, margin=dict(l=20, r=20, t=10, b=0), paper_bgcolor=BG, font_color="#e5e7eb")
-        show_fig(g, "near_gauge")
-    with right:
-        mk(f"## {rep['verdict']}")
-        mk(head)
-        if cond:
-            mk(cond)
-        cap(f"{agree} Dữ liệu chốt ngày {rep['date']:%d/%m/%Y}; giá trực tiếp hiện tại {fmt_price(price)}.")
+    tone = "pos" if rep["score"] >= 55 else ("neg" if rep["score"] <= 45 else "warn")
+    ui.verdict(rep["verdict"], f"{head} {cond or ''}".strip(), tone=tone, score=rep["score"], score_label="điểm /100")
+    cap(f"{agree} Dữ liệu chốt ngày {rep['date']:%d/%m/%Y}; giá trực tiếp hiện tại {fmt_price(price)}.")
 
-    mk("### 🧩 Sáu nhóm dữ liệu")
-    cols = st.columns(3)
-    for i, c in enumerate(rep["categories"]):
-        with cols[i % 3]:
-            with st.container(border=True):
-                sc = c["score"]
-                mk(f"**{_cat_light(sc)} {c['name']}**  ·  trọng số {int(REPORT_WEIGHTS[c['name']] * 100)}%")
-                if not c["signals"]:
-                    cap("Chưa có dữ liệu cho nhóm này." + (" Thêm ví sàn/cá voi vào near_watchlist.txt."
-                                                            if c["name"].startswith("Dòng tiền") else ""))
-                for x in c["signals"]:
-                    icon = "🟢" if x["val"] > 0 else ("🔴" if x["val"] < 0 else "🟡")
-                    mk(f"{icon} {x['label']}: {x['detail']}")
+    ui.section("Sáu nhóm dữ liệu")
+    cats = [{"name": c["name"], "weight": REPORT_WEIGHTS.get(c["name"], 0), "score": c["score"],
+             "signals": [("🟢" if x["val"] > 0 else ("🔴" if x["val"] < 0 else "🟡"), x["label"], x["detail"])
+                         for x in c["signals"]]} for c in rep["categories"]]
+    ui.category_cards(cats[:3])
+    st.write("")
+    ui.category_cards(cats[3:])
+    with st.expander("Chi tiết từng tín hiệu"):
+        for c in rep["categories"]:
+            mk(f"**{c['name']}** — trọng số {int(REPORT_WEIGHTS.get(c['name'], 0) * 100)}%")
+            if not c["signals"]:
+                cap("Chưa có dữ liệu cho nhóm này." + (" Thêm ví sàn/cá voi vào near_watchlist.txt."
+                                                        if c["name"].startswith("Dòng tiền") else ""))
+            for x in c["signals"]:
+                icon = "🟢" if x["val"] > 0 else ("🔴" if x["val"] < 0 else "🟡")
+                mk(f"{icon} {x['label']}: {x['detail']}")
 
     # ---- Vị thế của bạn
-    mk("### 💼 Vị thế của bạn")
+    ui.section("💼 Vị thế của bạn")
     a, b = st.columns(2)
     default_qty = safe_float(_secret("NEAR_HOLDINGS")) or 5000.0
     qty = a.number_input("Số NEAR đang giữ", min_value=0.0, value=default_qty, step=100.0, key="near_qty")
@@ -3132,7 +3135,7 @@ def tab_report(live, df, mm, mseries, zones, wf, news, version, etf=None, flows=
     cap("Bảng kịch bản chỉ cho biết giá trị vị thế nếu giá chạm các vùng đó — không phải dự báo giá sẽ tới.")
 
     # ---- Tin tức
-    mk("### 📰 Tin NEAR mới nhất")
+    ui.section("📰 Tin NEAR mới nhất")
     if news:
         for n in news[:8]:
             icon = "🟢" if n.get("tag") == 1 else ("🔴" if n.get("tag") == -1 else "⚪")
@@ -3145,7 +3148,7 @@ def tab_report(live, df, mm, mseries, zones, wf, news, version, etf=None, flows=
         cap("Chưa lấy được tin.")
 
     # ---- Lịch sử điểm
-    mk("### 📜 Điểm tổng hợp theo thời gian (tính lại cho từng ngày, không gồm tin tức)")
+    ui.section("📜 Điểm tổng hợp theo thời gian (tính lại cho từng ngày, không gồm tin tức)")
     hist = history_cached(version)
     if hist is None or len(hist) < 10:
         cap("Chưa đủ lịch sử.")
@@ -3187,19 +3190,24 @@ def main_near():
     if not live.get("price") and "price" in df.columns and df.price.notna().any():
         live = {"price": float(df.price.dropna().iloc[-1]), "source": "giá đóng cửa gần nhất"}
 
-    head, btn = st.columns([5, 1])
-    with head:
-        st.title("🟢 NEAR — bảng theo dõi hằng ngày")
-    with btn:
-        st.write("")
-        if st.button("🔄 Tải lại", **STRETCH):
-            st.cache_data.clear()
-            st.rerun()
     last_run = status.get("last_run_utc")
     when = (datetime.strptime(last_run, "%Y-%m-%d %H:%M").replace(tzinfo=timezone.utc).astimezone(VN_TZ)
             .strftime("%d/%m %H:%M") if last_run else "chưa chạy")
-    cap(f"Dữ liệu: {source} • GitHub Actions cập nhật lần cuối {when} giờ VN • giá trực tiếp {live.get('source', 'N/A')} • "
-        f"NEAR Monitor {NEAR_VERSION}")
+    fast = (data.get("fast_status") or {}).get("last_run_utc") if isinstance(data, dict) else None
+    fast_vn = (datetime.strptime(fast, "%Y-%m-%d %H:%M").replace(tzinfo=timezone.utc).astimezone(VN_TZ)
+               .strftime("%d/%m %H:%M") if fast else None)
+    head, btn = st.columns([6, 1])
+    with head:
+        ui.page_header("NEAR Protocol", "Giá vốn, dòng tiền cá voi & ETF, hủy stake và cảnh báo nạp sàn.",
+                       chips=[(f"Dữ liệu {when} giờ VN", "pos" if last_run else "warn"),
+                              (f"Quét ví {fast_vn}" if fast_vn else None, "muted"),
+                              (f"Giá {live.get('source', 'N/A')}", "muted"), (NEAR_VERSION, "muted")],
+                       overline="Coin đang giữ")
+    with btn:
+        st.write("")
+        if st.button("Tải lại", icon=":material/refresh:", **STRETCH):
+            st.cache_data.clear()
+            st.rerun()
     for k, v in (status.get("errors") or {}).items():
         cap(f"⚠️ {k}: {v[:160]}")
     if df.empty or not live.get("price"):
@@ -3221,8 +3229,8 @@ def main_near():
 
     news = data.get("news") or news_cached()
     etf = load_near_etf()
-    tabs = st.tabs(["🧭 Báo cáo hằng ngày", "📊 Tổng quan", "🧱 Giá vốn ước tính", "🏦 Hệ sinh thái & Staking",
-                    "📈 Phái sinh", "🐋 Cá voi", "⏰ Hủy stake & chuyển lớn", "📉 Giá & xu hướng"])
+    tabs = st.tabs(["Báo cáo hằng ngày", "Tổng quan", "Giá vốn ước tính", "Hệ sinh thái & Staking",
+                    "Phái sinh", "Cá voi", "Hủy stake & chuyển lớn", "Giá & xu hướng"])
     with tabs[0]:
         tab_report(live, df, mm, mseries, zones, wf, news, version, etf, flows_for_report(data))
     with tabs[1]:
