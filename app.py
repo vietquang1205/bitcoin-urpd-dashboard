@@ -41,7 +41,9 @@ import streamlit as st
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 
-APP_VERSION = "V77"
+import ui_theme as ui   # V78: giao diện chung (file ui_theme.py ở gốc repo)
+
+APP_VERSION = "V78"
 UPDATE_MODE = "--update-data" in sys.argv
 
 URPD_FILE = "urpd_history.json"
@@ -2752,27 +2754,12 @@ def _st_version():
 
 
 STRETCH = {"width": "stretch"} if _st_version() >= (1, 50) else {"use_container_width": True}
-CHART_BG = "#0b0f14"
-GREEN, RED, AMBER, CYAN, GREY = "#10b981", "#ef4444", "#f59e0b", "#22d3ee", "#94a3b8"
+CHART_BG = ui.SURFACE
+GREEN, RED, AMBER, CYAN, GREY = ui.POS, ui.NEG, ui.WARN, ui.CYAN, ui.MUTED
 
 
 def inject_css():
-    st.markdown("""
-<style>
-.block-container {padding-top: 2rem; padding-bottom: 2rem; max-width: 1500px;}
-[data-testid="stMetric"] {
-    background: linear-gradient(135deg, rgba(30,41,59,.95), rgba(15,23,42,.95));
-    border: 1px solid rgba(148,163,184,.22); padding: 14px 18px; border-radius: 14px;
-}
-[data-testid="stMetricLabel"], [data-testid="stMetricLabel"] * {font-size: .88rem; color: #cbd5e1 !important;}
-[data-testid="stMetricValue"] {font-size: 1.5rem; color: #f8fafc !important;}
-section[data-testid="stSidebar"] input, section[data-testid="stSidebar"] [data-baseweb="input"] > div,
-section[data-testid="stSidebar"] button {background: #1f2937 !important; color: #f8fafc !important;}
-section[data-testid="stSidebar"] {background: linear-gradient(180deg,#111827 0%,#0f172a 100%);}
-section[data-testid="stSidebar"] * {color: #e5e7eb;}
-h1 {letter-spacing: -.035em;} h2, h3 {letter-spacing: -.02em;}
-div[data-testid="stDataFrame"] {border-radius: 12px; overflow: hidden;}
-</style>""", unsafe_allow_html=True)
+    ui.inject("btc")
 
 
 def _esc(text):
@@ -2789,12 +2776,7 @@ def cap(text, **kw):
 
 
 def style_fig(fig, height=480, hovermode="x unified"):
-    fig.update_layout(
-        template="plotly_dark", height=height, paper_bgcolor=CHART_BG, plot_bgcolor=CHART_BG,
-        margin=dict(l=55, r=40, t=50, b=40), hovermode=hovermode,
-        legend=dict(orientation="h", yanchor="bottom", y=1.02, x=0, bgcolor="rgba(0,0,0,0)"),
-    )
-    return fig
+    return ui.style_fig(fig, height, hovermode)
 
 
 def show_fig(fig, key):
@@ -2811,11 +2793,11 @@ def ath_value():
 
 def render_sidebar():
     with st.sidebar:
-        mk("### ⚙️ Thiết lập")
+        mk("**Thiết lập**")
         st.number_input("ATH (USD)", value=DEFAULT_ATH, step=100.0, key="ath",
                         help="Dùng cho chỉ số 'Cung giá hiện tại → ATH'.")
 
-        mk("### 🗂️ Dữ liệu")
+        mk("**Dữ liệu**")
         status = load_status()
         store = get_urpd_store()
         if status.get("last_run_utc"):
@@ -2830,12 +2812,12 @@ def render_sidebar():
                     "Xem hướng dẫn ở đầu file app.py.")
         cap(f"URPD: {len(store['dates'])} ngày • mới nhất {store['dates'][-1] if store['dates'] else 'N/A'} "
                    f"• nguồn {store['source']}")
-        if st.button("🔄 Tải lại dữ liệu mới nhất", **STRETCH):
+        if st.button("Tải lại dữ liệu mới nhất", icon=":material/refresh:", **STRETCH):
             st.cache_data.clear()
             st.cache_resource.clear()
             st.rerun()
 
-        with st.expander("📂 Dùng URPD từ file CSV/XLSX"):
+        with st.expander("Dùng URPD từ file CSV/XLSX"):
             up = st.file_uploader("File URPD", type=["csv", "xlsx"], label_visibility="collapsed")
             if up is not None:
                 try:
@@ -2870,37 +2852,48 @@ def _cat_light(sc):
     return "⚪" if sc is None else ("🟢" if sc > 0.2 else ("🔴" if sc < -0.2 else "🟡"))
 
 
+BRIEF_LABELS = {"💲": "Giá", "📉": "Cung đang lỗ", "🧱": "URPD", "💰": "Lãi/lỗ đã chốt", "🏦": "ETF BTC",
+                "🪙": "ETF altcoin", "🎯": "Hỗ trợ / kháng cự", "⏰": "Sự kiện", "📈": "Phái sinh & tâm lý"}
+
+
+def _brief_rows(brief):
+    rows = []
+    for b in brief:
+        b = str(b).strip()
+        key = next((k for k in BRIEF_LABELS if b.startswith(k)), None)
+        text = b[len(key):].strip() if key else ui.clean(b)
+        text = re.sub(r"^(ETF altcoin|ETF BTC|Giá BTC)\s*:?\s*", lambda m: "" if m.group(1) != "Giá BTC" else m.group(0), text)
+        rows.append((BRIEF_LABELS.get(key, "Khác"), text))
+    return rows
+
+
+def _verdict_tone(verdict_text, score=None):
+    if score is not None:
+        return "pos" if score >= 55 else ("neg" if score <= 45 else "warn")
+    return ui.tone_from_icon(verdict_text)
+
+
 def render_composite(comp, supports, resistances):
-    st.subheader("🧭 Điểm thị trường tổng hợp")
     if not comp:
         cap("Chưa đủ dữ liệu để chấm điểm (cần chạy workflow để lấy phái sinh/stablecoin/tâm lý).")
         return
     head, cond, agree = composite_outlook(comp, supports, resistances)
-    left, right = st.columns([1, 2])
-    with left:
-        g = go.Figure(go.Indicator(
-            mode="gauge+number", value=comp["score"], number={"suffix": "/100", "font": {"size": 34}, "valueformat": ".0f"},
-            gauge={"axis": {"range": [0, 100]}, "bar": {"color": "#f8fafc", "thickness": 0.25},
-                   "steps": [{"range": [0, 35], "color": "#7f1d1d"}, {"range": [35, 45], "color": "#9a3412"},
-                             {"range": [45, 55], "color": "#78716c"}, {"range": [55, 65], "color": "#166534"},
-                             {"range": [65, 100], "color": "#15803d"}]}))
-        g.update_layout(height=220, margin=dict(l=20, r=20, t=10, b=0), paper_bgcolor=CHART_BG, font_color="#e5e7eb")
-        show_fig(g, "mkt_gauge")
-    with right:
-        mk(f"### {comp['verdict']}")
-        mk(head)
-        if cond:
-            mk(cond)
-        cap(agree + " Điểm = 50 + 50 × trung bình có trọng số các nhóm (mỗi tín hiệu +1 / 0 / −1). "
-            "Chỉ là bản tổng hợp dữ liệu, không phải dự báo hay khuyến nghị mua/bán.")
-    cols = st.columns(len(comp["categories"]))
-    for col, c in zip(cols, comp["categories"]):
-        with col:
-            mk(f"**{_cat_light(c['score'])} {c['name']}**  \ntrọng số {int(c['weight'] * 100)}%"
+    ui.verdict(comp["verdict"], f"{head} {cond}".strip(), tone=_verdict_tone(comp["verdict"], comp["score"]),
+               score=comp["score"], score_label="điểm /100")
+    st.write("")
+    ui.category_cards([{
+        "name": c["name"].split(" (")[0], "weight": c["weight"], "score": c["score"],
+        "signals": [("🟢" if s["val"] > 0 else ("🔴" if s["val"] < 0 else "🟡"), s["label"], s["detail"])
+                    for s in c["signals"]]} for c in comp["categories"]])
+    with st.expander(f"Chi tiết từng tín hiệu · {agree}"):
+        for c in comp["categories"]:
+            mk(f"**{c['name']}** — trọng số {int(c['weight'] * 100)}%"
                + (f" · điểm {c['score']:+.2f}" if c["score"] is not None else " · chưa có dữ liệu"))
             for s in c["signals"]:
                 icon = "🟢" if s["val"] > 0 else ("🔴" if s["val"] < 0 else "🟡")
-                mk(f"<small>{icon} {_esc(s['label'])}: {_esc(s['detail'])}</small>", unsafe_allow_html=True)
+                mk(f"{icon} {_esc(s['label'])}: {_esc(s['detail'])}")
+        cap("Điểm = 50 + 50 × trung bình có trọng số các nhóm (mỗi tín hiệu +1 / 0 / −1). "
+            "Chỉ là bản tổng hợp dữ liệu, không phải dự báo hay khuyến nghị mua/bán.")
 
 
 # =============================================================================
@@ -2917,9 +2910,15 @@ def page_overview():
     etf_df, _, _, _, etf_alts = load_etf()
     etf = etf_stats(etf_df)
     etf_alt_df = {s: v[0] for s, v in etf_alts.items()}
+    status = load_status()
+    last_run = status.get("last_run_utc")
+    when = (datetime.strptime(last_run, "%Y-%m-%d %H:%M").replace(tzinfo=timezone.utc).astimezone(VN_TZ)
+            .strftime("%d/%m %H:%M") if last_run else None)
 
-    st.title("Bitcoin — bảng theo dõi hằng ngày")
-    cap(f"URPD {cur_date or 'N/A'} ({source}) • giá trực tiếp Coinbase/CoinGecko • on-chain: ResearchBitcoin + BGeometrics")
+    ui.page_header("Bitcoin", "Tổng quan thị trường hằng ngày — giá vốn on-chain, dòng tiền tổ chức, đòn bẩy và tâm lý.",
+                   chips=[(f"Dữ liệu cập nhật {when} giờ VN" if when else "Chưa chạy cập nhật", "pos" if when else "warn"),
+                          (f"URPD {cur_date}" if cur_date else None, "muted"),
+                          ("Giá trực tiếp Coinbase / CoinGecko", "muted")], overline="Tổng quan")
     if is_day_key(cur_date or ""):
         stale_warning("Snapshot URPD", cur_date, 2)
     _, loss_date = latest_value(onchain, "supply_in_loss_percent")
@@ -2934,129 +2933,138 @@ def page_overview():
     f7 = frame_on(store, cur_date, 7)[0] if is_day_key(cur_date or "") else None
     supports, resistances = find_sr_zones(frame, price) if frame is not None else ([], [])
     chg = market.get("btc_change_24h") if market else None
-
-    st.subheader("📰 Hôm nay có gì thay đổi")
     mdf = load_market()[0]
-    brief = daily_brief(price, chg, onchain, realized, cur_date, frame, prev_frame, supports, resistances, events, etf,
-                        etf_alt_df) + market_extra_brief(mdf)
-    mk("\n".join(f"- {b}" for b in brief) if brief else "Chưa đủ dữ liệu.")
 
-    sig_rows = build_signals(price, onchain, realized, frame, f7, ath, etf)[0]
-    render_composite(market_composite(sig_rows, mdf, price), supports, resistances)
-
-    # ---- Thẻ số chính
-    c = st.columns(4)
-    c[0].metric("Giá BTC", fmt_usd(price), f"{chg:+.2f}% 24h" if chg is not None else None)
-    c[1].metric("Cách ATH", f"{(price / ath - 1) * 100:+.1f}%", f"ATH {fmt_usd(ath)}", delta_color="off")
+    # ---- Số liệu chính
     loss_pct, _ = latest_value(onchain, "supply_in_loss_percent")
     loss_btc, _ = latest_value(onchain, "supply_in_loss")
     l1 = value_days_before(onchain, "supply_in_loss_percent", loss_date, 1)
-    c[2].metric("Cung đang lỗ", f"{loss_pct:.2f}%" if loss_pct is not None else "N/A",
-                f"{loss_pct - l1:+.2f} điểm % (1D)" if loss_pct is not None and l1 is not None else None,
-                delta_color="inverse", help="ResearchBitcoin, ngày hoàn chỉnh gần nhất.")
     overhead = btc_in_range(frame, price, max(ath, price)) if frame is not None else None
     struct1d = (overhead - btc_in_range(prev_frame, price, max(ath, price))) if prev_frame is not None and overhead is not None else None
-    c[3].metric("Cung giá hiện tại → ATH (URPD)", fmt_btc(overhead),
-                f"{struct1d:+,.0f} BTC cấu trúc 1D" if struct1d is not None else None, delta_color="inverse",
-                help="Δ tính tại CÙNG mức giá hiện tại cho cả hai snapshot → loại ảnh hưởng do giá di chuyển.")
-
-    c = st.columns(4)
     sth, _ = latest_value(onchain, "sth_realized_price")
     lth, _ = latest_value(onchain, "lth_realized_price")
-    c[0].metric("Giá vốn STH", fmt_usd(sth), f"giá {(price / sth - 1) * 100:+.1f}%" if sth else None)
-    c[1].metric("Giá vốn LTH", fmt_usd(lth), f"giá {(price / lth - 1) * 100:+.1f}%" if lth else None)
     mvrv, mvrv_d = latest_value(onchain, "mvrv")
     nupl, _ = latest_value(onchain, "nupl")
     is_est = bool("mvrv_is_est" in onchain.columns and mvrv_d is not None
                   and onchain.loc[onchain.date == mvrv_d, "mvrv_is_est"].fillna(False).astype(bool).any())
-    c[2].metric("MVRV · NUPL" + (" (ước tính)" if is_est else ""), f"{mvrv:.2f}" if mvrv is not None else "N/A",
-                f"NUPL {nupl:.2f}" if nupl is not None else None, delta_color="off",
-                help=("BGeometrics miễn phí trễ ~7 ngày → các ngày gần đây ước tính từ URPD "
-                      "(giá / giá vốn trung bình toàn thị trường, hiệu chỉnh theo BGeometrics)." if is_est else None))
-    sopr7 = None
-    if "sopr" in onchain.columns and onchain["sopr"].notna().sum() >= 3:
-        sopr7 = float(onchain["sopr"].dropna().tail(7).mean())
-    c[3].metric("SOPR TB 7 ngày", f"{sopr7:.3f}" if sopr7 is not None else "N/A",
-                ("> 1: bán có lãi" if sopr7 >= 1 else "< 1: bán lỗ") if sopr7 is not None else None, delta_color="off")
+    sopr7 = float(onchain["sopr"].dropna().tail(7).mean()) if "sopr" in onchain.columns and onchain["sopr"].notna().sum() >= 3 else None
+    ui.kpis([
+        {"label": "Giá BTC", "value": fmt_usd(price), "delta": f"{chg:+.2f}% 24h" if chg is not None else None,
+         "tone": ui.tone_of(chg)},
+        {"label": "Cách đỉnh (ATH)", "value": f"{(price / ath - 1) * 100:+.1f}%", "sub": f"ATH {fmt_usd(ath)}"},
+        {"label": "Cung đang lỗ", "value": f"{loss_pct:.1f}%" if loss_pct is not None else "N/A",
+         "delta": f"{loss_pct - l1:+.2f} điểm 1 ngày" if loss_pct is not None and l1 is not None else None,
+         "tone": ui.tone_of(loss_pct - l1 if loss_pct is not None and l1 is not None else None, inverse=True)},
+        {"label": "Giá vốn holder ngắn hạn", "value": fmt_usd(sth),
+         "delta": f"giá {(price / sth - 1) * 100:+.1f}%" if sth else None, "tone": ui.tone_of(price - sth if sth else None)},
+        {"label": "Giá vốn holder dài hạn", "value": fmt_usd(lth),
+         "delta": f"giá {(price / lth - 1) * 100:+.1f}%" if lth else None, "tone": ui.tone_of(price - lth if lth else None)},
+        {"label": "MVRV" + (" (ước tính)" if is_est else ""), "value": f"{mvrv:.2f}" if mvrv is not None else "N/A",
+         "sub": f"NUPL {nupl:.2f}" if nupl is not None else None},
+        {"label": "SOPR TB 7 ngày", "value": f"{sopr7:.3f}" if sopr7 is not None else "N/A",
+         "sub": ("> 1: đang bán có lãi" if sopr7 >= 1 else "< 1: đang bán lỗ") if sopr7 is not None else None},
+        {"label": "Cung từ giá hiện tại → ATH", "value": fmt_btc(overhead),
+         "delta": f"{struct1d:+,.0f} BTC 1 ngày" if struct1d is not None else None,
+         "tone": ui.tone_of(struct1d, inverse=True),
+         "help": "Lượng BTC có giá vốn từ giá hiện tại tới ATH (người đang lỗ chờ hòa vốn). Δ tính tại cùng mức giá."},
+    ], cols=4)
+    if loss_btc and overhead and abs((overhead - loss_btc) / loss_btc * 100) > 10:
+        st.warning(f"URPD trên giá hiện tại {fmt_btc(overhead)} lệch hơn 10% so với Supply in Loss {fmt_btc(loss_btc)} "
+                   "— nên kiểm tra lại nguồn dữ liệu.")
 
-    if loss_btc and overhead:
-        gap = (overhead - loss_btc) / loss_btc * 100
-        msg = (f"🔍 Đối chiếu chéo: URPD trên giá hiện tại {fmt_btc(overhead)} vs Supply in Loss {fmt_btc(loss_btc)} "
-               f"→ lệch {gap:+.1f}%. Lệch vài % là bình thường (giá trực tiếp vs giá đóng cửa ngày).")
-        if abs(gap) > 10:
-            st.warning(msg + " Lệch > 10%: nên kiểm tra lại nguồn dữ liệu.")
+    # ---- Điểm tổng hợp
+    ui.section("Điểm thị trường tổng hợp", "5 nhóm dữ liệu, mỗi tín hiệu +1 / 0 / −1 — cho tầm nhìn 1–2 tuần.")
+    sig_rows = build_signals(price, onchain, realized, frame, f7, ath, etf)[0]
+    render_composite(market_composite(sig_rows, mdf, price), supports, resistances)
+
+    # ---- Hôm nay & mức giá
+    left, right = st.columns([1.25, 1], gap="large")
+    with left:
+        ui.section("Hôm nay có gì thay đổi")
+        brief = daily_brief(price, chg, onchain, realized, cur_date, frame, prev_frame, supports, resistances, events, etf,
+                            etf_alt_df) + market_extra_brief(mdf)
+        if brief:
+            ui.key_list(_brief_rows(brief))
         else:
-            cap(msg)
+            cap("Chưa đủ dữ liệu.")
+    with right:
+        ui.section("Hỗ trợ & kháng cự", "Cụm giá vốn URPD dày nhất quanh giá (vùng $3.000).")
+        if supports or resistances:
+            mx = max([z["btc"] for z in supports + resistances] or [1])
+            rows = [{"range": f"{fmt_usd(z['low'])} – {fmt_usd(z['high'])}", "btc_txt": f"{z['btc'] / 1000:,.0f}k BTC",
+                     "share": z["btc"] / mx, "dist": z["distance_pct"], "side": "res"}
+                    for z in sorted(resistances, key=lambda z: -z["low"])]
+            rows.append({"side": "now"})
+            rows += [{"range": f"{fmt_usd(z['low'])} – {fmt_usd(z['high'])}", "btc_txt": f"{z['btc'] / 1000:,.0f}k BTC",
+                      "share": z["btc"] / mx, "dist": z["distance_pct"], "side": "sup"}
+                     for z in sorted(supports, key=lambda z: -z["low"])]
+            ui.ladder(rows, fmt_usd(price))
+            with st.expander("Kịch bản theo mức giá"):
+                for line in scenario_text(price, supports, resistances):
+                    mk(f"- {line}")
+                cap("Cụm dưới giá = nhiều người đang lãi ít (hay giữ/mua thêm khi về hòa vốn); cụm trên giá = nhiều người "
+                    "đang lỗ chờ hòa vốn (dễ bán khi giá hồi lên).")
+        else:
+            cap("Chưa có dữ liệu URPD.")
 
+    # ---- Thị trường & dòng tiền
+    ui.section("Thị trường & dòng tiền tổ chức")
+    items = []
     if market:
-        mk("#### 🌐 Vốn hóa thị trường")
-        if market.get("fetched_at_utc"):
-            t = datetime.strptime(market["fetched_at_utc"], "%Y-%m-%d %H:%M").replace(tzinfo=timezone.utc)
-            cap(f"CoinGecko đang giới hạn lượt gọi — hiển thị số liệu lúc {t.astimezone(VN_TZ):%d/%m %H:%M} giờ VN.")
-        m = st.columns(4)
-        m[0].metric("Tổng vốn hóa", fmt_big_usd(market["total_mcap"]),
-                    f"{market['total_mcap_change_24h']:+.2f}%" if market["total_mcap_change_24h"] is not None else None)
-        m[1].metric("Vốn hóa BTC", fmt_big_usd(market["btc_mcap"]),
-                    f"{market['btc_change_24h']:+.2f}%" if market["btc_change_24h"] is not None else None)
-        m[2].metric("BTC Dominance (loại USDT+USDC)",
-                    f"{market['adjusted_btc_dom']:.2f}%" if market["adjusted_btc_dom"] else "N/A")
-        m[3].metric("Altcoin (trừ USDT+USDC)", fmt_big_usd(market["alt_ex_stables"]),
-                    f"{market['alt_change_24h']:+.2f}%" if market["alt_change_24h"] is not None else None)
+        items += [
+            {"label": "Tổng vốn hóa crypto", "value": fmt_big_usd(market["total_mcap"]),
+             "delta": f"{market['total_mcap_change_24h']:+.2f}% 24h" if market["total_mcap_change_24h"] is not None else None,
+             "tone": ui.tone_of(market["total_mcap_change_24h"])},
+            {"label": "BTC dominance", "value": f"{market['adjusted_btc_dom']:.1f}%" if market["adjusted_btc_dom"] else "N/A",
+             "sub": "không tính USDT + USDC"},
+            {"label": "Altcoin", "value": fmt_big_usd(market["alt_ex_stables"]),
+             "delta": f"{market['alt_change_24h']:+.2f}% 24h" if market["alt_change_24h"] is not None else None,
+             "tone": ui.tone_of(market["alt_change_24h"])},
+        ]
+    if etf:
+        btc_last = _etf_btc_equiv(etf_df.tail(1), store).iloc[-1]
+        k = etf["streak"]
+        items += [
+            {"label": f"ETF BTC phiên {etf['date']:%d/%m}", "value": fmt_big_usd(etf["last"], signed=True),
+             "delta": f"≈ {btc_last:+,.0f} BTC" if btc_last is not None and np.isfinite(btc_last) else None,
+             "tone": ui.tone_of(etf["last"])},
+            {"label": "ETF BTC 5 phiên", "value": fmt_big_usd(etf["sum_5"], signed=True), "tone": ui.tone_of(etf["sum_5"]),
+             "delta": f"{abs(k)} phiên {'vào' if k > 0 else 'rút'} liên tiếp", "sub": None},
+        ]
+    if items:
+        ui.kpis(items, cols=5)
     elif market_err:
         cap(f"Chưa lấy được vốn hóa thị trường: {market_err[:150]}")
+    if market and market.get("fetched_at_utc"):
+        t = datetime.strptime(market["fetched_at_utc"], "%Y-%m-%d %H:%M").replace(tzinfo=timezone.utc)
+        cap(f"Vốn hóa: số liệu lúc {t.astimezone(VN_TZ):%d/%m %H:%M} giờ VN (CoinGecko giới hạn lượt gọi).")
+    alt_line = etf_alts_line(etf_alt_df)
+    if alt_line:
+        cap(ui.clean(alt_line) + " Chi tiết ở trang Dòng tiền ETF.")
 
-    if etf:
-        mk("#### 🏦 Dòng tiền ETF BTC giao ngay")
-        render_etf_cards(etf, _etf_btc_equiv(etf_df.tail(1), store).iloc[-1])
-        alt_line = etf_alts_line(etf_alt_df)
-        if alt_line:
-            mk(alt_line)
-        cap("Chi tiết từng quỹ, NEAR/LINK/ETH/SOL/XRP ở trang **Dòng tiền ETF**.")
-
-    # ---- Hỗ trợ / kháng cự
-    st.subheader("🎯 Vùng hỗ trợ / kháng cự tự động (cụm giá vốn URPD)")
-    cap("Mỗi vùng rộng $3.000, chọn từ các cụm BTC có giá vốn dày nhất trong ±35% quanh giá hiện tại. "
-               "Cụm dưới giá = nhiều người đang lãi ít (hay giữ/mua thêm khi về hòa vốn); "
-               "cụm trên giá = nhiều người đang lỗ chờ hòa vốn (dễ bán khi giá hồi lên).")
-
-    def zones_df(zones):
-        return pd.DataFrame([{
-            "Vùng giá": f"{fmt_usd(z['low'])} – {fmt_usd(z['high'])}", "BTC giá vốn": fmt_btc(z["btc"]),
-            "% tổng cung": f"{z['share_pct']:.2f}%", "Cách giá": f"{z['distance_pct']:+.1f}%"} for z in zones])
-
-    a, b = st.columns(2)
+    # ---- Lịch sự kiện + toàn bộ tín hiệu
+    a, b = st.columns([1, 1], gap="large")
     with a:
-        mk("**🟢 Hỗ trợ (dưới giá)**")
-        if supports:
-            show_df(zones_df(supports))
+        ui.section("Lịch vĩ mô Mỹ 7 ngày tới")
+        if events:
+            show_df(pd.DataFrame([{"Ngày": e["date"], "Giờ": e["time"], "Sự kiện": e["event"], "Mức độ": e["impact"]}
+                                  for e in events]))
+            with st.expander("Vì sao các sự kiện này quan trọng"):
+                for e in events:
+                    mk(f"**{e['event']}** — {e['why']}")
+                cap(f"Nguồn: {events[0]['source']}")
         else:
-            cap("Chưa có dữ liệu.")
+            cap("Không có sự kiện quan trọng trong 7 ngày tới.")
     with b:
-        mk("**🔴 Kháng cự (trên giá)**")
-        if resistances:
-            show_df(zones_df(resistances))
-        else:
-            cap("Chưa có dữ liệu.")
-    for line in scenario_text(price, supports, resistances):
-        mk(f"- {line}")
-
-    # ---- Tín hiệu
-    st.subheader("🚦 Tín hiệu tổng hợp")
-    rows, g, r, verdict = build_signals(price, onchain, realized, frame, f7, ath, etf)
-    mk(f"### {verdict}")
-    cap(f"{g} 🟢 · {len(rows) - g - r} 🟡 · {r} 🔴 trên {len(rows)} tín hiệu. "
-               "Chỉ báo này đếm tín hiệu, không phải xác suất, dự báo hay khuyến nghị mua/bán.")
-    if rows:
-        show_df(pd.DataFrame(rows, columns=["Tín hiệu", "Đèn", "Giá trị", "Cách đọc"]))
-
-    # ---- Sự kiện
-    st.subheader("⏰ Sự kiện vĩ mô Mỹ 7 ngày tới")
-    if events:
-        cap(f"Nguồn: {events[0]['source']}")
-        show_df(pd.DataFrame([{"Ngày": e["date"], "Giờ": e["time"], "Sự kiện": e["event"],
-                               "Mức độ": e["impact"], "Vì sao quan trọng": e["why"]} for e in events]))
-    else:
-        cap("Không có sự kiện quan trọng trong 7 ngày tới.")
+        rows, g, r, verdict_txt = build_signals(price, onchain, realized, frame, f7, ath, etf)
+        ui.section("Đèn tín hiệu on-chain", f"{g} xanh · {len(rows) - g - r} vàng · {r} đỏ trên {len(rows)} tín hiệu")
+        ui.verdict(verdict_txt, None, tone=ui.tone_from_icon(verdict_txt))
+        if rows:
+            st.write("")
+            ui.key_list([(f"{x[1]} {x[0]}", x[2]) for x in rows], wide=True)
+            with st.expander("Cách đọc từng tín hiệu"):
+                for x in rows:
+                    mk(f"{x[1]} **{x[0]}** — {x[3]}")
 
 
 # =============================================================================
@@ -3160,7 +3168,7 @@ def _color_delta(v):
 
 def render_flow_analysis(store, sel, cmp_date, frame, cmp_frame, price, lth_delta):
     """BTC rời vùng giá đã đi đâu? — dựa trên cơ chế của URPD."""
-    st.subheader(f"🔀 BTC rời các vùng giá đã đi đâu? ({cmp_date} → {sel})")
+    ui.section(f"🔀 BTC rời các vùng giá đã đi đâu? ({cmp_date} → {sel})")
     d0, d1 = parse_day(cmp_date), parse_day(sel)
     closes = [store["prices"][k] for k in store["dates"] if d0 <= parse_day(k) <= d1 and store["prices"].get(k)]
     closes = closes or [price]
@@ -3250,7 +3258,7 @@ def render_flow_analysis(store, sel, cmp_date, frame, cmp_frame, price, lth_delt
                          "di chuyển trong vùng giá giao dịch).")
     mk("\n".join(f"- {x}" for x in lines))
 
-    with st.expander("❓ Có biết được BTC đó lên sàn bán hay chỉ chuyển ví không?"):
+    with st.expander("Có biết được BTC đó lên sàn bán hay chỉ chuyển ví không?"):
         mk("\n".join([
             "- **URPD chỉ cho biết coin đã di chuyển và giá vốn cũ của nó**, không cho biết ví đích là sàn hay ví cá nhân. "
             "Coin có thể: nạp lên sàn để bán, chuyển sang ví lạnh/ví mới, gộp UTXO, hoặc sàn tự xoay ví nội bộ.",
@@ -3269,7 +3277,7 @@ def page_urpd():
     store = get_urpd_store()
     onchain = load_onchain()
     frame_cur, cur_date, cur_price, _ = current_snapshot(store)
-    st.title("📊 Phân bố nguồn cung theo giá vốn (URPD)")
+    ui.page_header("📊 Phân bố nguồn cung theo giá vốn (URPD)", overline="Bitcoin")
     if frame_cur is None:
         st.error("Chưa có dữ liệu URPD.")
         return
@@ -3326,7 +3334,7 @@ def page_urpd():
         render_flow_analysis(store, sel, cmp_date, frame, cmp_frame, price, lth_d)
 
     # ---- Bảng biến động gộp (cùng mức giá tham chiếu)
-    st.subheader("📋 Biến động theo khung thời gian")
+    ui.section("📋 Biến động theo khung thời gian")
     base = snapshot_metrics(frame, price, ath)
     labels = {"below": "Cung dưới giá", "overhead": "Cung giá → ATH", "support_near": "Hỗ trợ (−10% → giá)",
               "resistance_near": "Cản (giá → +10%)", "total": "Tổng URPD"}
@@ -3356,7 +3364,7 @@ def page_urpd():
             st.download_button("⬇️ Tải CSV thay đổi toàn bộ bucket", bd.to_csv(index=False).encode("utf-8-sig"),
                                file_name=f"urpd_delta_{cmp_date}_{sel}.csv", mime="text/csv")
 
-    with st.expander("🧠 Cách đọc URPD"):
+    with st.expander("Cách đọc URPD"):
         mk(
             "- **URPD** cho biết mỗi BTC đang nằm ở mức giá vốn nào (giá lúc nó di chuyển lần cuối).\n"
             "- **Bucket tăng/giảm** là thay đổi phân bố giữa hai snapshot — *không* phải truy vết từng coin, "
@@ -3389,13 +3397,13 @@ def price_series(realized, store):
 
 
 def page_onchain():
-    st.title("⛓️ Chỉ số on-chain")
+    ui.page_header("⛓️ Chỉ số on-chain", overline="Bitcoin")
     realized, onchain, store = load_realized(), load_onchain(), get_urpd_store()
     days = st.radio("Khoảng thời gian", [90, 180, 365], index=1, horizontal=True, format_func=lambda x: f"{x} ngày")
     prices = _period_filter(price_series(realized, store), days)
 
     # ---- Realized P/L
-    st.subheader("💰 Realized Profit / Loss — chốt lời & cắt lỗ thực tế (USD/ngày)")
+    ui.section("💰 Realized Profit / Loss — chốt lời & cắt lỗ thực tế (USD/ngày)")
     rp = _period_filter(realized, days)
     if rp is None or rp.empty:
         st.info("Chưa có dữ liệu Realized P/L (BGeometrics). Chạy workflow Update BTC data.")
@@ -3427,7 +3435,7 @@ def page_onchain():
         m[2].metric("Ròng", fmt_big_usd(last.net, signed=True))
 
     # ---- Giá vốn STH / LTH
-    st.subheader("🧭 Giá vốn holder ngắn hạn (STH) / dài hạn (LTH)")
+    ui.section("🧭 Giá vốn holder ngắn hạn (STH) / dài hạn (LTH)")
     ob = _period_filter(onchain, days)
     has_cb = ob is not None and not ob.empty and any(c in ob.columns for c in ("sth_realized_price", "lth_realized_price"))
     if not has_cb:
@@ -3447,7 +3455,7 @@ def page_onchain():
                    "các nhịp hồi về STH thường gặp áp lực bán hòa vốn.")
 
     # ---- % cung đang lỗ
-    st.subheader("📉 % nguồn cung đang lỗ")
+    ui.section("📉 % nguồn cung đang lỗ")
     if ob is None or ob.empty or "supply_in_loss_percent" not in ob.columns or ob.supply_in_loss_percent.notna().sum() < 2:
         st.info("Chưa đủ lịch sử Supply in Loss (ResearchBitcoin) — dữ liệu sẽ dày dần sau mỗi ngày chạy Actions.")
     else:
@@ -3464,7 +3472,7 @@ def page_onchain():
         show_fig(fig, "supply_loss")
 
     # ---- MVRV / NUPL / SOPR
-    st.subheader("📐 Định giá on-chain: MVRV · NUPL · SOPR")
+    ui.section("📐 Định giá on-chain: MVRV · NUPL · SOPR")
     cols = [c for c in ("mvrv", "nupl", "sopr") if ob is not None and c in ob.columns and ob[c].notna().any()]
     if not cols:
         st.info("Chưa có MVRV/NUPL/SOPR (BGeometrics).")
@@ -3527,7 +3535,7 @@ def _zone_default():
 
 
 def render_watch_zone(store):
-    st.subheader("🎯 Vùng theo dõi tùy chọn")
+    ui.section("🎯 Vùng theo dõi tùy chọn")
     dlo, dhi = _zone_default()
     c = st.columns([1, 1, 1.4])
     lo = c[0].number_input("Từ giá (USD)", min_value=0.0, value=dlo, step=100.0, format="%.0f", key="zone_lo")
@@ -3606,7 +3614,7 @@ def render_watch_zone(store):
 def page_history():
     ath = ath_value()
     store = get_urpd_store()
-    st.title("🗓️ Lịch sử nguồn cung")
+    ui.page_header("🗓️ Lịch sử nguồn cung", overline="Bitcoin")
     if len(store["dates"]) < 2:
         st.info("Cần ít nhất 2 snapshot URPD trong history.")
         return
@@ -3615,7 +3623,7 @@ def page_history():
     days = st.radio("Khoảng thời gian", [30, 90, 180, 365], index=1, horizontal=True, format_func=lambda x: f"{x} ngày")
     spot = live_price() or store["prices"].get(store["dates"][-1])
 
-    st.subheader("🌡️ Bản đồ nhiệt: lượng BTC theo vùng giá vốn")
+    ui.section("🌡️ Bản đồ nhiệt: lượng BTC theo vùng giá vốn")
     hm = heatmap_cached(store["version"], days)
     if hm is None:
         st.info("Không đủ snapshot trong khoảng thời gian này.")
@@ -3645,7 +3653,7 @@ def page_history():
         cap("Màu = lượng BTC đang có giá vốn trong mỗi vùng $1.000 (thang màu cắt ở phân vị 99%). "
                    "Vệt sáng kéo dài theo thời gian = vùng giá vốn được tích lũy/giữ lâu.")
 
-    st.subheader("📈 Xu hướng cấu trúc nguồn cung")
+    ui.section("📈 Xu hướng cấu trúc nguồn cung")
     dm = daily_metrics_table(store["version"], ath)
     dm = _period_filter(dm, days)
     if dm is None or len(dm) < 2:
@@ -3674,7 +3682,7 @@ def page_history():
 # TRANG 5 — TIN TỨC
 # =============================================================================
 def page_news():
-    st.title("📰 Tin tức & lịch vĩ mô")
+    ui.page_header("📰 Tin tức & lịch vĩ mô", overline="Bitcoin")
     news = fetch_news_radar()
     events = upcoming_btc_events(7)
     left, right = st.columns([1.4, 1])
@@ -3696,7 +3704,7 @@ def page_news():
             st.divider()
         cap("Tiêu đề tiếng Việt là bản dịch máy. Nhãn 🟢/🔴 gắn tự động theo từ khóa, chỉ để lọc nhanh.")
     with right:
-        st.subheader("⏰ 7 ngày tới")
+        ui.section("⏰ 7 ngày tới")
         if events:
             cap(f"Nguồn: {events[0]['source']}")
             for e in events:
@@ -3710,7 +3718,7 @@ def page_news():
 # TRANG — PHÁI SINH & THANH KHOẢN
 # =============================================================================
 def page_market():
-    st.title("📈 Phái sinh · thanh khoản · tâm lý")
+    ui.page_header("📈 Phái sinh · thanh khoản · tâm lý", overline="Bitcoin")
     mdf, src, now, upd = load_market()
     status = load_status()
     if mdf.empty:
@@ -3765,7 +3773,7 @@ def page_market():
                 f"{fg - fg7:+.0f} so với 7 ngày trước" if fg is not None and fg7 is not None else None, delta_color="off")
 
     # ---- Phái sinh
-    st.subheader("⚖️ Phái sinh BTC — funding & open interest")
+    ui.section("⚖️ Phái sinh BTC — funding & open interest")
     if {"funding_apr", "oi_usd"} & set(v.columns):
         fig = make_subplots(rows=2, cols=1, shared_xaxes=True, vertical_spacing=0.06, row_heights=[0.5, 0.5],
                             specs=[[{"secondary_y": True}], [{"secondary_y": True}]])
@@ -3805,7 +3813,7 @@ def page_market():
         show_fig(fig, "mkt_taker")
 
     # ---- Stablecoin
-    st.subheader("💵 Thanh khoản stablecoin")
+    ui.section("💵 Thanh khoản stablecoin")
     if "stables_total" in v.columns and v.stables_total.notna().any():
         sv = v.dropna(subset=["stables_total"]).copy()
         full = mdf.dropna(subset=["stables_total"]).set_index("date").stables_total
@@ -3827,7 +3835,7 @@ def page_market():
     # ---- Coinbase premium + F&G
     a, b = st.columns(2)
     with a:
-        st.subheader("🇺🇸 Coinbase Premium")
+        ui.section("🇺🇸 Coinbase Premium")
         if "cb_premium_pct" in v.columns and v.cb_premium_pct.notna().any():
             pv = v.dropna(subset=["cb_premium_pct"])
             fig = go.Figure(go.Bar(x=pv.date, y=pv.cb_premium_pct, marker_color=[GREEN if x >= 0 else RED for x in pv.cb_premium_pct],
@@ -3839,7 +3847,7 @@ def page_market():
         else:
             cap("Chưa có dữ liệu.")
     with b:
-        st.subheader("😨 Sợ hãi & Tham lam")
+        ui.section("😨 Sợ hãi & Tham lam")
         if "fng" in v.columns and v.fng.notna().any():
             fv = v.dropna(subset=["fng"])
             fig = go.Figure()
@@ -3988,7 +3996,7 @@ def render_etf_asset(df, key, coin="BTC", store=None):
 
 
 def page_etf():
-    st.title("🏦 Dòng tiền ETF giao ngay (Mỹ)")
+    ui.page_header("🏦 Dòng tiền ETF giao ngay (Mỹ)", overline="Bitcoin")
     df, file_src, data_src, upd, alts = load_etf()
     store = get_urpd_store()
     status = load_status()
@@ -4007,7 +4015,7 @@ def page_etf():
         "Quỹ công bố sau giờ đóng cửa Mỹ → số của phiên hôm qua thường đủ vào sáng hôm sau (giờ VN). "
         f"Lấy lại tối đa mỗi {ETF_MIN_INTERVAL_H} giờ để tiết kiệm lượt gọi SoSoValue.")
 
-    st.subheader("📋 So sánh các coin (triệu USD)")
+    ui.section("📋 So sánh các coin (triệu USD)")
     st.dataframe(etf_compare_table(df, alts), hide_index=True, **STRETCH)
     cap("ETF altcoin còn nhỏ: vài triệu USD/phiên đã là đáng kể. So với quy mô quỹ (Tổng tài sản) để thấy mức độ.")
     if not alts:
@@ -4026,7 +4034,7 @@ def page_etf():
                 cap(f"⚠️ Lần lấy gần nhất lỗi ({err}) — đang hiển thị dữ liệu đã lưu.")
             render_etf_asset(adf, sym.lower(), sym)
 
-    with st.expander("📖 Cách đọc dòng tiền ETF"):
+    with st.expander("Cách đọc dòng tiền ETF"):
         mk("- ETF giao ngay phải **mua coin thật** khi có tiền vào và **bán coin** khi bị rút → đây là cầu/cung trực tiếp "
            "từ nhà đầu tư tổ chức Mỹ.\n"
            "- Một phiên lẻ ít ý nghĩa; nhìn **tổng 5–20 phiên** và **chuỗi** hút/rút liên tiếp.\n"
@@ -4211,7 +4219,7 @@ def _tab_hodl_1y2y():
     if not sm:
         st.info("Dữ liệu còn quá ngắn.")
         return
-    mk(f"### {sm['verdict']}")
+    ui.verdict(sm["verdict"], None, tone=ui.tone_from_icon(sm["verdict"]))
     if sm.get("supply_chg_30d") and sm["supply_chg_30d"] > 0 and sm["verdict"].startswith(("🔴", "🟠")):
         cap(f"Lưu ý: lượng coin nhóm 1–2 năm vẫn **tăng {fmt_btc(sm['supply_chg_30d'])}** trong 30 ngày vì coin mua cách "
             "đây đúng 1 năm (gần đỉnh) đang 'già' vào nhóm và phần lớn vẫn giữ — nhưng phần bị bán ra mỗi ngày cao bất "
@@ -4231,7 +4239,7 @@ def _tab_hodl_1y2y():
                 "bán lỗ" if sm["pnl_7d"] < 0 else "chốt lời", delta_color="normal" if sm["pnl_7d"] >= 0 else "inverse")
 
     # ---- Biểu đồ 1: Realized Cap HODL wave 1–2 năm + giá BTC (giống Glassnode)
-    st.subheader("🌊 Realized Cap HODL Wave 1–2 năm & giá BTC")
+    ui.section("🌊 Realized Cap HODL Wave 1–2 năm & giá BTC")
     pk = hodl_peaks(df)
     fig = make_subplots(specs=[[{"secondary_y": True}]])
     fig.add_scatter(x=df.date, y=df.cs, name="Realized Cap 1–2 năm (%)", mode="lines", fill="tozeroy",
@@ -4263,7 +4271,7 @@ def _tab_hodl_1y2y():
                if sm["trend_now"] else ""))
 
     # ---- Biểu đồ 2: nhóm 1–2 năm bán bao nhiêu mỗi ngày (xả hay giữ)
-    st.subheader("📤 Nhóm 1–2 năm bán/chuyển bao nhiêu mỗi ngày")
+    ui.section("📤 Nhóm 1–2 năm bán/chuyển bao nhiêu mỗi ngày")
     days = st.radio("Khoảng thời gian", [90, 180, 365, 730], index=2, horizontal=True,
                     format_func=lambda x: f"{x} ngày", key="hodl_days")
     w = df[df.date >= df.date.max() - pd.Timedelta(days=days)].copy()
@@ -4285,7 +4293,7 @@ def _tab_hodl_1y2y():
     show_fig(fig, "hodl_spent")
     cap("Cột **đỏ** = ngày đó nhóm 1–2 năm bán **lỗ** (ròng); **xanh** = bán **lãi**. Cột cao vượt đường TB 30 ngày = đang xả mạnh.")
 
-    with st.expander("📖 Cách đọc"):
+    with st.expander("Cách đọc"):
         mk("- **Sóng 1–2 năm tăng** = coin của người mua cách đây 1–2 năm vẫn nằm im (họ đang **giữ**), "
            "đồng thời người mới mua ít/ rẻ hơn. **Giảm** = nhóm này bán ra/chuyển đi, hoặc coin già quá 2 năm.\n"
            "- Muốn biết **gom hay xả**, xem biểu đồ 2: lượng BTC nhóm này bị tiêu mỗi ngày so với trung bình, và "
@@ -4460,7 +4468,7 @@ def _tab_hodl_waves():
     if not sm:
         st.info("Dữ liệu còn quá ngắn.")
         return
-    mk(f"### {sm['verdict']}")
+    ui.verdict(sm["verdict"], None, tone=ui.tone_from_icon(sm["verdict"]))
     cap(f"Dữ liệu chốt ngày {sm['date']} · nguồn Bitview (Bitcoin Research Kit, định nghĩa tuổi coin giống Glassnode) · "
         "tự làm mới mỗi 12 giờ. Holder dài hạn (LTH) = coin nằm im ≥ 155 ngày.")
     m = st.columns(5)
@@ -4476,7 +4484,7 @@ def _tab_hodl_waves():
                 "bán lỗ" if sm["lth_pnl_7d"] < 0 else "chốt lời", delta_color="normal" if sm["lth_pnl_7d"] >= 0 else "inverse")
 
     # ---- Biểu đồ 1: HODL waves (giống Glassnode)
-    st.subheader("🌊 Realized Cap HODL Waves & giá BTC")
+    ui.section("🌊 Realized Cap HODL Waves & giá BTC")
     names = [n for _, n, _, _ in WAVE_BANDS]
     c1, c2, c3 = st.columns([3, 1.2, 1.6])
     pick = c1.multiselect("Nhóm tuổi coin", names, default=["1–2 năm"], key="waves_pick")
@@ -4510,7 +4518,7 @@ def _tab_hodl_waves():
         "Đây là ảnh chụp **ai đang giữ**, không phải lượng mua mới — xem mục 'Cách đọc' bên dưới.")
 
     # ---- Bảng điểm từng nhóm
-    st.subheader("📋 Từng nhóm đang làm gì?")
+    ui.section("📋 Từng nhóm đang làm gì?")
     show_df(pd.DataFrame([{
         "Nhóm": b["name"], "% Realized Cap": f"{b['cs']:.1f}%",
         "Đổi 30 ngày": "—" if b["cs_chg_30d"] is None else f"{b['cs_chg_30d']:+.1f} điểm",
@@ -4524,7 +4532,7 @@ def _tab_hodl_waves():
         "(người giữ lâu năm hiếm khi bán).")
 
     # ---- Biểu đồ 2: LTH gom hay xả (thay đổi lượng coin 30 ngày)
-    st.subheader("📈 Holder dài hạn đang gom hay xả? (thay đổi lượng coin 30 ngày)")
+    ui.section("📈 Holder dài hạn đang gom hay xả? (thay đổi lượng coin 30 ngày)")
     days = st.radio("Khoảng thời gian", [365, 730, 1826, 0], index=1, horizontal=True,
                     format_func=lambda x: "Tất cả" if x == 0 else f"{x // 365} năm", key="waves_lth_days")
     d = df.copy()
@@ -4549,7 +4557,7 @@ def _tab_hodl_waves():
     cap("Cột **xanh** = lượng coin trong tay holder dài hạn **tăng** (họ giữ/gom nhiều hơn bán) · **đỏ** = **giảm** "
         "(họ đang xả ra thị trường). Đỏ dài ở vùng giá cao = phân phối đỉnh; xanh kéo dài khi giá thấp = tích lũy đáy.")
 
-    with st.expander("📖 Cách đọc — màu vàng có phải là đang gom không?"):
+    with st.expander("Cách đọc — màu vàng có phải là đang gom không?"):
         mk("- **Không hẳn.** Vùng màu (vd vàng 1–2 năm) là **phần vốn đang nằm trong coin 1–2 năm tuổi**. Nó tăng khi "
            "coin mua cách đây 1–2 năm vẫn nằm im và **già dần vào nhóm**, cộng với người mới mua ít/ rẻ hơn. "
            "Nghĩa là: người mua 1–2 năm trước **chưa bán** — chứ không phải có người đang mua thêm.\n"
@@ -4563,7 +4571,7 @@ def _tab_hodl_waves():
 
 
 def page_hodl():
-    st.title("⏳ Holder dài hạn — gom hay xả?")
+    ui.page_header("⏳ Holder dài hạn — gom hay xả?", overline="Bitcoin")
     t1, t2 = st.tabs(["🌊 Tất cả nhóm (HODL Waves)", "⏳ Nhóm 1–2 năm (chi tiết)"])
     with t1:
         _tab_hodl_waves()
@@ -4575,25 +4583,30 @@ def page_hodl():
 # ĐIỂM VÀO
 # =============================================================================
 BTC_PAGES = [
-    (page_overview, "Tổng quan", "📊", "tong-quan"),
-    (page_etf, "Dòng tiền ETF", "🏦", "etf"),
-    (page_market, "Phái sinh & thanh khoản", "📈", "phai-sinh"),
-    (page_urpd, "URPD", "🧱", "urpd"),
-    (page_onchain, "On-chain", "⛓️", "on-chain"),
-    (page_hodl, "Holder dài hạn", "⏳", "holder-1-2-nam"),
-    (page_history, "Lịch sử", "🗓️", "lich-su"),
-    (page_news, "Tin tức", "📰", "tin-tuc"),
+    (page_overview, "Tổng quan", ":material/space_dashboard:", "tong-quan"),
+    (page_etf, "Dòng tiền ETF", ":material/account_balance:", "etf"),
+    (page_market, "Phái sinh & thanh khoản", ":material/candlestick_chart:", "phai-sinh"),
+    (page_urpd, "URPD", ":material/bar_chart:", "urpd"),
+    (page_onchain, "On-chain", ":material/hub:", "on-chain"),
+    (page_hodl, "Holder dài hạn", ":material/hourglass_bottom:", "holder-1-2-nam"),
+    (page_history, "Lịch sử", ":material/history:", "lich-su"),
+    (page_news, "Tin tức", ":material/newspaper:", "tin-tuc"),
 ]
 
 
 def main_app():
-    st.set_page_config(layout="wide", page_title=f"BTC URPD Monitor {APP_VERSION}", page_icon="🪙")
+    st.set_page_config(layout="wide", page_title="Crypto Monitor", page_icon="🪙")
     inject_css()
     if hasattr(st, "navigation") and hasattr(st, "Page"):
         btc = [st.Page(fn, title=title, icon=icon, url_path=path, default=(i == 0))
                for i, (fn, title, icon, path) in enumerate(BTC_PAGES)]
-        extra = [st.Page(p) for p in sorted(glob.glob("pages/*.py"))]  # giữ các trang cũ, vd NEAR Monitor
-        nav = st.navigation({"Bitcoin": btc, **({"Khác": extra} if extra else {})})
+        coin_meta = {"NEAR_Monitor": ("NEAR", ":material/token:"), "LINK_Monitor": ("Chainlink (LINK)", ":material/link:")}
+        extra = []
+        for p in sorted(glob.glob("pages/*.py")):     # các trang coin (NEAR, LINK…)
+            stem = os.path.splitext(os.path.basename(p))[0]
+            title, icon = coin_meta.get(stem, (stem.replace("_", " "), ":material/insights:"))
+            extra.append(st.Page(p, title=title, icon=icon))
+        nav = st.navigation({"Bitcoin": btc, **({"Coin đang giữ": extra} if extra else {})})
         # Thanh thiết lập đặt ở file chính để giữ giá trị khi chuyển trang; ẩn ở các trang không phải BTC.
         if nav.title in {t for _, t, _, _ in BTC_PAGES}:
             render_sidebar()
