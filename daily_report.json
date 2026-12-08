@@ -1,22 +1,22 @@
 {
- "generated_utc": "2026-12-08 00:19",
+ "generated_utc": "2026-12-08 02:19",
  "btc": {
-  "price_live": 47396,
+  "price_live": 47165,
   "urpd_latest_date": "2026-12-08",
-  "urpd_close": 47774,
+  "urpd_close": 46855,
   "history_days": 365,
   "supply_in_loss_pct": 61.34,
   "supply_in_loss_date": "2026-12-05",
   "supply_in_loss_pct_chg_1d": 0.68,
   "sth_cost_basis": 66895,
   "lth_cost_basis": 47781,
-  "mvrv": 0.927,
-  "nupl": -0.079,
+  "mvrv": 0.909,
+  "nupl": -0.1,
   "mvrv_date": "2026-12-08",
   "mvrv_is_estimate": true,
   "sopr_date": "2026-12-01",
-  "overhead_to_ath_btc": 11376691,
-  "overhead_struct_chg_1d": 61,
+  "overhead_to_ath_btc": 11439801,
+  "overhead_struct_chg_1d": -19293,
   "realized_last": {
    "date": "2026-12-06",
    "profit": 1871757874,
@@ -27,47 +27,47 @@
   "supports": [
    {
     "range": "44000-47000",
-    "btc": 729621,
-    "dist_pct": -4.0
+    "btc": 752982,
+    "dist_pct": -3.5
    },
    {
     "range": "41000-44000",
-    "btc": 382548,
-    "dist_pct": -10.3
+    "btc": 382362,
+    "dist_pct": -9.9
    },
    {
     "range": "37000-40000",
-    "btc": 316352,
-    "dist_pct": -18.8
+    "btc": 316347,
+    "dist_pct": -18.4
    }
   ],
   "resistances": [
    {
     "range": "51000-54000",
-    "btc": 273633,
-    "dist_pct": 10.8
+    "btc": 273385,
+    "dist_pct": 11.3
    },
    {
     "range": "57000-60000",
-    "btc": 479670,
-    "dist_pct": 23.4
+    "btc": 479383,
+    "dist_pct": 24.0
    },
    {
     "range": "60000-63000",
-    "btc": 841275,
-    "dist_pct": 29.8
+    "btc": 841069,
+    "dist_pct": 30.4
    }
   ],
   "signals": [
    {
     "name": "Giá so với giá vốn STH (holder < 155 ngày)",
     "light": "🔴",
-    "value": "-29.1% (STH $66,895)"
+    "value": "-29.5% (STH $66,895)"
    },
    {
     "name": "Giá so với giá vốn LTH (holder ≥ 155 ngày)",
     "light": "🔴",
-    "value": "-0.8% (LTH $47,781)"
+    "value": "-1.3% (LTH $47,781)"
    },
    {
     "name": "% cung đang lỗ — thay đổi 7 ngày",
@@ -77,12 +77,12 @@
    {
     "name": "Cung giá hiện tại → ATH (cấu trúc 7 ngày, cùng mốc giá)",
     "light": "🟢",
-    "value": "-713,228 BTC (-5.90%)"
+    "value": "-668,325 BTC (-5.52%)"
    },
    {
     "name": "Cán cân hỗ trợ / cản trong ±10% quanh giá",
     "light": "🟢",
-    "value": "+33.6% (hỗ trợ 1,100,730 BTC · cản 546,939 BTC)"
+    "value": "+29.0% (hỗ trợ 1,068,128 BTC · cản 587,476 BTC)"
    },
    {
     "name": "Net Realized P/L 7 ngày",
@@ -107,41 +107,90 @@
    "from": "2026-12-07",
    "to": "2026-12-08",
    "zone": [
-    46000.0,
+    45000.0,
     49000.0
    ],
-   "moved_btc": 0,
-   "arrivals_in_zone_btc": 63,
-   "profit_btc": 0,
-   "profit_usd_est": 0,
-   "loss_btc": 0,
-   "loss_usd_est": 0,
-   "lth_spent_btc_min": 0,
-   "top_departures": [],
+   "moved_btc": 1847,
+   "arrivals_in_zone_btc": 2354,
+   "profit_btc": 543,
+   "profit_usd_est": 11970639,
+   "loss_btc": 1304,
+   "loss_usd_est": 28049607,
+   "lth_spent_btc_min": 339,
+   "top_departures": [
+    {
+     "range": "59000-60000",
+     "delta": -243,
+     "lth": -1,
+     "state": "lỗ"
+    },
+    {
+     "range": "7000-8000",
+     "delta": -202,
+     "lth": -202,
+     "state": "lãi"
+    },
+    {
+     "range": "77000-78000",
+     "delta": -187,
+     "lth": -2,
+     "state": "lỗ"
+    },
+    {
+     "range": "61000-62000",
+     "delta": -127,
+     "lth": 0,
+     "state": "lỗ"
+    },
+    {
+     "range": "42000-43000",
+     "delta": -124,
+     "lth": -3,
+     "state": "lãi"
+    },
+    {
+     "range": "52000-53000",
+     "delta": -118,
+     "lth": 0,
+     "state": "lỗ"
+    },
+    {
+     "range": "84000-85000",
+     "delta": -106,
+     "lth": 0,
+     "state": "lỗ"
+    },
+    {
+     "range": "78000-79000",
+     "delta": -100,
+     "lth": 0,
+     "state": "lỗ"
+    }
+   ],
    "biggest_bucket_changes": [
     {
-     "range": "47000-48000",
-     "delta": 142
-    },
-    {
      "range": "46000-47000",
-     "delta": -73
+     "delta": 24102
     },
     {
-     "range": "0-1000",
-     "delta": -29
+     "range": "47000-48000",
+     "delta": -20789
     },
     {
-     "range": "48000-49000",
-     "delta": -6
-    },
-    {
-     "range": "41000-42000",
-     "delta": -4
+     "range": "45000-46000",
+     "delta": -724
     },
     {
      "range": "59000-60000",
-     "delta": -3
+     "delta": -243
+    },
+    {
+     "range": "48000-49000",
+     "delta": -234
+    },
+    {
+     "range": "7000-8000",
+     "delta": -202
     }
    ]
   },
@@ -152,100 +201,100 @@
     41000.0,
     61000.0
    ],
-   "moved_btc": 945459,
-   "arrivals_in_zone_btc": 948022,
-   "profit_btc": 213708,
-   "profit_usd_est": 5169274102,
-   "loss_btc": 731752,
-   "loss_usd_est": 19811693510,
-   "lth_spent_btc_min": 467643,
+   "moved_btc": 946800,
+   "arrivals_in_zone_btc": 949391,
+   "profit_btc": 214012,
+   "profit_usd_est": 5157045316,
+   "loss_btc": 732788,
+   "loss_usd_est": 19925390622,
+   "lth_spent_btc_min": 468112,
    "top_departures": [
     {
      "range": "63000-64000",
-     "delta": -74562,
-     "lth": 16737,
+     "delta": -74600,
+     "lth": 16784,
      "state": "lỗ"
     },
     {
      "range": "62000-63000",
-     "delta": -57285,
-     "lth": 8983,
+     "delta": -57296,
+     "lth": 8982,
      "state": "lỗ"
     },
     {
      "range": "65000-66000",
-     "delta": -49112,
+     "delta": -49114,
      "lth": -12249,
      "state": "lỗ"
     },
     {
      "range": "80000-81000",
-     "delta": -36537,
+     "delta": -36550,
      "lth": -2600,
      "state": "lỗ"
     },
     {
      "range": "64000-65000",
-     "delta": -35329,
-     "lth": -1793,
+     "delta": -35361,
+     "lth": -1790,
      "state": "lỗ"
     },
     {
      "range": "61000-62000",
-     "delta": -33156,
-     "lth": 2442,
+     "delta": -33283,
+     "lth": 2441,
      "state": "lỗ"
     },
     {
      "range": "38000-39000",
-     "delta": -32178,
-     "lth": -32178,
+     "delta": -32182,
+     "lth": -32182,
      "state": "lãi"
     },
     {
      "range": "34000-35000",
-     "delta": -30753,
-     "lth": -30753,
+     "delta": -30758,
+     "lth": -30758,
      "state": "lãi"
     }
    ],
    "biggest_bucket_changes": [
     {
      "range": "46000-47000",
-     "delta": 427920
+     "delta": 452096
     },
     {
      "range": "47000-48000",
-     "delta": 278551
+     "delta": 257620
     },
     {
      "range": "60000-61000",
-     "delta": -239453
+     "delta": -239522
     },
     {
      "range": "44000-45000",
-     "delta": 151874
+     "delta": 151783
     },
     {
      "range": "43000-44000",
-     "delta": 107067
+     "delta": 107007
     },
     {
      "range": "59000-60000",
-     "delta": -94395
+     "delta": -94635
     }
    ]
   },
   "market": {
-   "total_mcap": 1752254131347.39,
-   "total_mcap_change_24h": -1.82,
-   "btc_mcap": 954219777182.13,
-   "btc_change_24h": 1.99,
-   "usdt_usdc": 241114324687.98,
-   "adjusted_btc_dom": 63.15,
-   "alt_ex_stables": 556920029477.28,
-   "alt_change_24h": -8.42,
-   "fetched_at_utc": "2026-12-08 00:19"
+   "total_mcap": 1753324763450.75,
+   "total_mcap_change_24h": -2.44,
+   "btc_mcap": 949372248220.61,
+   "btc_change_24h": 0.75,
+   "usdt_usdc": 241109891886.12,
+   "adjusted_btc_dom": 62.78,
+   "alt_ex_stables": 562842623344.02,
+   "alt_change_24h": -8.31,
+   "fetched_at_utc": "2026-12-08 02:18"
   },
   "etf": {
    "source": "SoSoValue",
@@ -560,22 +609,22 @@
    "hl_funding_apr_pct": 10.95,
    "oi_usd": 2472999567.0,
    "oi_btc_chg_7d_pct": 9.79,
-   "long_short_ratio": 2.0,
-   "taker_buy_sell_7d": 0.972,
-   "stables_total_usd": 278599498767.0,
-   "stables_chg_7d_usd": -1794997846.0,
-   "stables_chg_30d_usd": -11581337471.0,
-   "usdt_usd": 171889952681.0,
-   "usdc_usd": 68804373305.0,
+   "long_short_ratio": 1.9,
+   "taker_buy_sell_7d": 0.971,
+   "stables_total_usd": 279396734176.0,
+   "stables_chg_7d_usd": -368015886.0,
+   "stables_chg_30d_usd": -10830966531.0,
+   "usdt_usd": 171740626791.0,
+   "usdc_usd": 69327561846.0,
    "cb_premium_7d_pct": -0.0081,
-   "cb_premium_now_pct": 0.0564,
+   "cb_premium_now_pct": 0.0549,
    "fear_greed": 7.0,
    "fear_greed_7d_ago": 12.0,
    "fear_greed_class": "Sợ hãi cực độ",
    "errors": []
   },
   "composite": {
-   "score": 36,
+   "score": 40,
    "verdict": "🟠 Hơi tiêu cực",
    "outlook": "Dữ liệu tổng hợp đang **nghiêng về phía tiêu cực** cho 1–2 tuần tới.",
    "conditions": "Áp lực còn nếu giá không lấy lại được $51,000–$54,000; vùng cần chú ý phía dưới $44,000–$47,000. Mất hiệu lực nếu giá vượt và giữ trên $51,000–$54,000.",
@@ -586,11 +635,11 @@
      "weight": 0.3,
      "score": -0.43,
      "signals": [
-      "🔴 Giá so với giá vốn STH (holder < 155 ngày): -29.1% (STH $66,895)",
-      "🔴 Giá so với giá vốn LTH (holder ≥ 155 ngày): -0.8% (LTH $47,781)",
+      "🔴 Giá so với giá vốn STH (holder < 155 ngày): -29.5% (STH $66,895)",
+      "🔴 Giá so với giá vốn LTH (holder ≥ 155 ngày): -1.3% (LTH $47,781)",
       "🔴 % cung đang lỗ — thay đổi 7 ngày: 61.3% (+5.4 điểm %)",
-      "🟢 Cung giá hiện tại → ATH (cấu trúc 7 ngày, cùng mốc giá): -713,228 BTC (-5.90%)",
-      "🟢 Cán cân hỗ trợ / cản trong ±10% quanh giá: +33.6% (hỗ trợ 1,100,730 BTC · cản 546,939 BTC)",
+      "🟢 Cung giá hiện tại → ATH (cấu trúc 7 ngày, cùng mốc giá): -668,325 BTC (-5.52%)",
+      "🟢 Cán cân hỗ trợ / cản trong ±10% quanh giá: +29.0% (hỗ trợ 1,068,128 BTC · cản 587,476 BTC)",
       "🔴 Net Realized P/L 7 ngày: −$23.56B",
       "🔴 SOPR trung bình 7 ngày: 0.989 (đến 01/12)"
      ]
@@ -610,18 +659,18 @@
      "score": -0.25,
      "signals": [
       "🟡 Funding perp BTC (TB 3 ngày, năm hóa): -1.0%/năm — bình thường",
-      "🔴 Open interest 7 ngày (tính bằng BTC): +9.8% · giá 7 ngày -20.6% · vị thế mới theo chiều giảm",
-      "🟡 Tỷ lệ tài khoản long/short (OKX): 2.00",
-      "🟡 Lực mua chủ động / bán chủ động 7 ngày: 0.972"
+      "🔴 Open interest 7 ngày (tính bằng BTC): +9.8% · giá 7 ngày -20.9% · vị thế mới theo chiều giảm",
+      "🟡 Tỷ lệ tài khoản long/short (OKX): 1.90",
+      "🟡 Lực mua chủ động / bán chủ động 7 ngày: 0.971"
      ]
     },
     {
      "name": "Thanh khoản stablecoin",
      "weight": 0.15,
-     "score": -1.0,
+     "score": -0.5,
      "signals": [
-      "🔴 Tổng cung stablecoin — 7 ngày: −$1.79B (-0.64%) · tổng $278.60B",
-      "🔴 Tổng cung stablecoin — 30 ngày: −$11.58B (-3.99%)"
+      "🟡 Tổng cung stablecoin — 7 ngày: −$368.0M (-0.13%) · tổng $279.40B",
+      "🔴 Tổng cung stablecoin — 30 ngày: −$10.83B (-3.73%)"
      ]
     },
     {
@@ -636,22 +685,22 @@
   },
   "hodl_1y2y": {
    "date": "2026-12-08",
-   "price": 47774.05,
+   "price": 46854.71,
    "cs": 36.1,
    "cs_chg_30d": 5.64,
-   "cs_chg_90d": 9.65,
+   "cs_chg_90d": 9.66,
    "ss": 18.5,
    "ss_chg_30d": 2.93,
-   "supply_btc": 3723307.84,
-   "supply_chg_30d": 591967.91,
-   "realized_price": 100880.57,
-   "profit_pct": -52.64,
-   "spent_1d": 13237.87,
-   "spent_7d_avg": 19065.54,
-   "spent_90d_avg": 6631.97,
-   "spent_ratio": 2.87,
-   "pnl_1d": -778262031.2,
-   "pnl_7d": -7043304975.88,
+   "supply_btc": 3723227.54,
+   "supply_chg_30d": 591887.61,
+   "realized_price": 100879.63,
+   "profit_pct": -53.55,
+   "spent_1d": 13271.82,
+   "spent_7d_avg": 19070.39,
+   "spent_90d_avg": 6632.35,
+   "spent_ratio": 2.88,
+   "pnl_1d": -781511301.79,
+   "pnl_7d": -7046554246.47,
    "peaks": [
     {
      "date": "2015-10-10",
@@ -815,6 +864,41 @@
   ],
   "news_48h": [
    {
+    "title": "BTC Stagnates Amid Rising Treasury Yields - StreetInsider",
+    "title_vi": "BTC trì trệ trong bối cảnh lợi suất trái phiếu kho bạc tăng - StreetInsider",
+    "source": "StreetInsider",
+    "category": "Thanh khoản / trái phiếu",
+    "time_utc": "2026-12-08 01:26"
+   },
+   {
+    "title": "Why Bitcoin’s Price Is Crashing and What It Means for Crypto - Bitcoin News",
+    "title_vi": "Tại sao giá Bitcoin lại giảm và nó có ý nghĩa gì đối với tiền điện tử - Tin tức Bitcoin",
+    "source": "Bitcoin News",
+    "category": "Bitcoin",
+    "time_utc": "2026-12-08 01:00"
+   },
+   {
+    "title": "Bitcoin ETF net assets fall below $56 billion as outflows extend to sixth week - 디지털투데이",
+    "title_vi": "Tài sản ròng Bitcoin ETF giảm xuống dưới 56 tỷ USD khi dòng tiền chảy ra kéo dài đến tuần thứ sáu",
+    "source": "디지털투데이",
+    "category": "ETF / dòng vốn",
+    "time_utc": "2026-12-08 00:57"
+   },
+   {
+    "title": "Strategy (MSTR.US) increased its BTC holdings by 500 coins against the trend, with an unrealized loss of $24.4 billion. - Moomoo",
+    "title_vi": "Strategy (MSTR.US) đã tăng lượng nắm giữ BTC của mình thêm 500 xu so với xu hướng, với khoản lỗ chưa thực hiện là 24,4 tỷ USD. - Moomoo",
+    "source": "Moomoo",
+    "category": "Bitcoin",
+    "time_utc": "2026-12-08 00:53"
+   },
+   {
+    "title": "Bitcoin Whales Shed 220,000 BTC as Selling Pressure Mounts - Cryptonews.net",
+    "title_vi": "Cá voi bitcoin mất 220.000 BTC khi áp lực bán tăng cao - Cryptonews.net",
+    "source": "Cryptonews.net",
+    "category": "Bitcoin",
+    "time_utc": "2026-12-08 00:35"
+   },
+   {
     "title": "Bitcoin Price (BTC - USD) price chart - Business Insider",
     "title_vi": "Biểu đồ giá bitcoin (BTC - USD) - Business Insider",
     "source": "Business Insider",
@@ -834,68 +918,33 @@
     "source": "bloomingbit",
     "category": "Fed / lãi suất",
     "time_utc": "2026-12-08 00:02"
-   },
-   {
-    "title": "VanEck Beats $178M Suit Over Scrapped Bitcoin ETF Deal - Law360",
-    "title_vi": "VanEck đánh bại vụ kiện trị giá 178 triệu đô la về thỏa thuận ETF Bitcoin bị loại bỏ - Law360",
-    "source": "Law360",
-    "category": "ETF / dòng vốn",
-    "time_utc": "2026-12-07 23:26"
-   },
-   {
-    "title": "Oil rises after five tanker attacks off the UAE as Bitcoin faces a Fed test - Cryptonews.net",
-    "title_vi": "Dầu tăng sau 5 cuộc tấn công của tàu chở dầu ngoài khơi UAE khi Bitcoin đối mặt với thử thách của Fed - Cryptonews.net",
-    "source": "Cryptonews.net",
-    "category": "Fed / lãi suất",
-    "time_utc": "2026-12-07 23:24"
-   },
-   {
-    "title": "Bitcoin OG moves $714M in dormant BTC as reactivation surge continues - Cryptonews.net",
-    "title_vi": "Bitcoin OG di chuyển 714 triệu đô la BTC không hoạt động khi hoạt động tái kích hoạt tiếp tục diễn ra - Cryptonews.net",
-    "source": "Cryptonews.net",
-    "category": "Bitcoin",
-    "time_utc": "2026-12-07 23:24"
-   },
-   {
-    "title": "Orion Digital sells Bitcoin ETF holdings for C$2.3M By Investing.com - Investing.com Australia",
-    "title_vi": "Orion Digital bán lượng Bitcoin ETF nắm giữ với giá 2,3 triệu đô la Canada Theo Investing.com - Investing.com Úc",
-    "source": "Investing.com Australia",
-    "category": "ETF / dòng vốn",
-    "time_utc": "2026-12-07 23:14"
-   },
-   {
-    "title": "BTC price range on Dec 7, 2026 at 7pm EST Crypto Prediction Market - Robinhood",
-    "title_vi": "Phạm vi giá BTC vào ngày 7 tháng 12 năm 2026 lúc 7 giờ tối theo giờ EST Thị trường dự đoán tiền điện tử - Robinhood",
-    "source": "Robinhood",
-    "category": "Bitcoin",
-    "time_utc": "2026-12-07 23:05"
    }
   ],
   "data_errors": {
    "research": [
-    "ResearchBitcoin 401 — token không hợp lệ/hết hạn (supply_in_loss): {'details': {'method': 'GET', 'path': '/v2/supply_in_profitloss/supply_in_loss', 'reason': 'token_expired', 'request_id': '0794ff0d-496d-4c1a-b058-82e4b5d7d2fb', 'timestamp': '2026-12-08T00:18:46.280821+00:00'}, 'error': 'unauthorize",
-    "ResearchBitcoin 401 — token không hợp lệ/hết hạn (supply_in_loss_percent): {'details': {'method': 'GET', 'path': '/v2/supply_in_profitloss/supply_in_loss_percent', 'reason': 'token_expired', 'request_id': '34cab366-5b78-4ef9-afb1-327f4b3303df', 'timestamp': '2026-12-08T00:18:47.380752+00:00'}, 'erro",
-    "ResearchBitcoin 401 — token không hợp lệ/hết hạn (realized_price_sth): {'details': {'method': 'GET', 'path': '/v2/realizedprice/realized_price_sth', 'reason': 'token_expired', 'request_id': '7d08a3eb-2625-4474-8f51-7614a6c1b827', 'timestamp': '2026-12-08T00:18:48.374617+00:00'}, 'error': 'unauthoriz",
-    "ResearchBitcoin 401 — token không hợp lệ/hết hạn (realized_price_lth): {'details': {'method': 'GET', 'path': '/v2/realizedprice/realized_price_lth', 'reason': 'token_expired', 'request_id': '2b727de3-1c10-4424-9fd6-58940d0af54b', 'timestamp': '2026-12-08T00:18:49.666232+00:00'}, 'error': 'unauthoriz"
+    "ResearchBitcoin 401 — token không hợp lệ/hết hạn (supply_in_loss): {'details': {'method': 'GET', 'path': '/v2/supply_in_profitloss/supply_in_loss', 'reason': 'token_expired', 'request_id': '62dbde7e-b1d5-42f2-95d4-c05084a29872', 'timestamp': '2026-12-08T02:18:34.505944+00:00'}, 'error': 'unauthorize",
+    "ResearchBitcoin 401 — token không hợp lệ/hết hạn (supply_in_loss_percent): {'details': {'method': 'GET', 'path': '/v2/supply_in_profitloss/supply_in_loss_percent', 'reason': 'token_expired', 'request_id': '1eb3e855-6f32-4d9e-9cfa-e13682cab70a', 'timestamp': '2026-12-08T02:18:35.286617+00:00'}, 'erro",
+    "ResearchBitcoin 401 — token không hợp lệ/hết hạn (realized_price_sth): {'details': {'method': 'GET', 'path': '/v2/realizedprice/realized_price_sth', 'reason': 'token_expired', 'request_id': 'a46c2598-4c51-4633-b1f9-7fea41029574', 'timestamp': '2026-12-08T02:18:36.178405+00:00'}, 'error': 'unauthoriz",
+    "ResearchBitcoin 401 — token không hợp lệ/hết hạn (realized_price_lth): {'details': {'method': 'GET', 'path': '/v2/realizedprice/realized_price_lth', 'reason': 'token_expired', 'request_id': '25a0db62-e400-4686-b75b-cece36132aba', 'timestamp': '2026-12-08T02:18:37.083091+00:00'}, 'error': 'unauthoriz"
    ]
   }
  },
  "near": {
-  "price_live": 2.94,
-  "change_24h": 1.57373,
+  "price_live": 2.95,
+  "change_24h": 3.08505,
   "holdings": 5000.0,
-  "holdings_value_usd": 14700.0,
+  "holdings_value_usd": 14750.0,
   "cost_basis_est": 3.5571,
-  "supply_in_loss_est_pct": 77.9,
-  "tvl": 132860278.0,
-  "tvl_chg_30d_pct": -24.69389230881842,
-  "stables": 134575494.41,
+  "supply_in_loss_est_pct": 71.5,
+  "tvl": 133656109.0,
+  "tvl_chg_30d_pct": -23.66237564496847,
+  "stables": 133017924.1,
   "staking_ratio": 46.1845,
   "funding_apr": 10.95,
   "oi_usd": 37573513.584,
-  "long_short_ratio": 2.47,
-  "whale_flow_7d": -4210368.362930489,
-  "exchange_flow_7d": 536193.2554321298,
+  "long_short_ratio": 2.44,
+  "whale_flow_7d": -3721851.0757326223,
+  "exchange_flow_7d": 79800.01202867087,
   "etf": {
    "latest_date": "2026-12-04",
    "latest_usd": 499772,
@@ -937,32 +986,32 @@
    "withdraw": 3218487,
    "stake": 9828445,
    "restake": 0,
-   "pending_unlock": 2870437,
+   "pending_unlock": 2874876,
    "ready_to_withdraw": 2292644,
-   "tracked_stake": 339655767,
+   "tracked_stake": 339663268,
    "epoch": {
     "epoch": 5051,
-    "epoch_hours": 7.03,
+    "epoch_hours": 6.99,
     "epoch_start_utc": "2026-12-07 22:03"
    },
-   "snapshot_utc": "2026-12-08 00:23"
+   "snapshot_utc": "2026-12-08 02:22"
   },
   "stake_flows_1d": {
    "days": 1,
-   "events": 9,
+   "events": 8,
    "unstake": 52672,
    "withdraw": 1401344,
-   "stake": 1457272,
+   "stake": 1404152,
    "restake": 0,
-   "pending_unlock": 2870437,
+   "pending_unlock": 2874876,
    "ready_to_withdraw": 2292644,
-   "tracked_stake": 339655767,
+   "tracked_stake": 339663268,
    "epoch": {
     "epoch": 5051,
-    "epoch_hours": 7.03,
+    "epoch_hours": 6.99,
     "epoch_start_utc": "2026-12-07 22:03"
    },
-   "snapshot_utc": "2026-12-08 00:23"
+   "snapshot_utc": "2026-12-08 02:22"
   },
   "stake_events_recent": [
    {
@@ -1034,92 +1083,62 @@
   ],
   "big_transfers_7d": {
    "days": 7,
-   "count": 1494,
-   "to_exchange": 10761068,
-   "from_exchange": 2217721,
+   "count": 1492,
+   "to_exchange": 11154317,
+   "from_exchange": 2598982,
    "intents": 0,
    "wrap": 64989,
    "stake": 5540675,
-   "unstake_withdraw": 2759568,
-   "wallet": 194085433,
-   "to_child": 69622091,
-   "bridge": 4551448,
+   "unstake_withdraw": 2840112,
+   "wallet": 192987983,
+   "to_child": 69626430,
+   "bridge": 4523153,
    "loop_in": 248459,
    "loop_out": 331250,
-   "net_to_exchange_raw": 8543347,
-   "net_to_exchange": 8626138,
-   "bridge_family": 2226279,
-   "sell_pressure": 13177586
+   "net_to_exchange_raw": 8555335,
+   "net_to_exchange": 8638126,
+   "bridge_family": 2197984,
+   "sell_pressure": 13161279
   },
   "big_transfers_recent": [
    {
-    "time_utc": "2026-12-07 23:43",
-    "from": "9c1a78083f26968ed42f582c1c4348d74fb34b86d98d1b7dab654465ff3260dd",
-    "to": "ac79b2cdc19e17428057d600bf11892d6b47cb709d6b383a03ec1bf637741958",
-    "amount": 315378,
-    "kind": "to_child",
+    "time_utc": "2026-12-08 00:11",
+    "from": "ee7541f499d4395593eb555e170e756a50d2ebf081d3f3065ab722f5c6838e1c",
+    "to": "52435fe912307fb3a088b8b8f3882781762fc1f0a404e8579c7fb1a964362c8d",
+    "amount": 381010,
+    "kind": "to_exchange",
     "method": null,
-    "tx": "E38PRzJRLutu7Pn5dXAwyV87gBGo6Q34c2ExqFaEJbNu",
-    "from_label": "Ví con của Ví chia 894k: 400k→b499ffde→f1bb2065, 200k, 257k (tầng 2)",
-    "to_label": "Ví con của Ví chia 894k: 400k→b499ffde→f1bb2065, 200k, 257k (tầng 3)",
-    "watched": "9c1a78083f26968ed42f582c1c4348d74fb34b86d98d1b7dab654465ff3260dd",
+    "tx": "AHaoNMbSbEaLRsXV6LY778mhCQzs9ALpRfnZTgnd6122",
+    "from_label": "Ví nạp 756k vào 52435fe9 (18–19/11)",
+    "to_label": "Sàn chưa rõ tên — ví nóng (nghi)",
+    "watched": "52435fe912307fb3a088b8b8f3882781762fc1f0a404e8579c7fb1a964362c8d",
     "after_unstake": false,
     "source": "fastnear",
-    "family": "04f265abb60b2d57c570b2808632f8913a1cd706b041e51e16c3bf6f566e8ca8"
+    "family": "ee7541f499d4395593eb555e170e756a50d2ebf081d3f3065ab722f5c6838e1c"
    },
    {
-    "time_utc": "2026-12-07 23:44",
-    "from": "ac79b2cdc19e17428057d600bf11892d6b47cb709d6b383a03ec1bf637741958",
-    "to": "bf44259660eb5dd66a0a39b0addf94c5724359a38e5caa4acf7be7a832a1f8b8",
-    "amount": 315378,
-    "kind": "wallet",
-    "method": null,
-    "tx": "7qJ6CkUHfu8BSEVYwdGv5Q13uNBWATnDZ7gMojzoVLDD",
-    "from_label": "Ví con của Ví chia 894k: 400k→b499ffde→f1bb2065, 200k, 257k (tầng 3)",
-    "to_label": "Cụm quỹ NEAR — ví ~4,1tr nhận 2,05tr qua ví trung chuyển (17/11)",
-    "watched": "ac79b2cdc19e17428057d600bf11892d6b47cb709d6b383a03ec1bf637741958",
-    "after_unstake": false,
-    "source": "fastnear",
-    "family": "04f265abb60b2d57c570b2808632f8913a1cd706b041e51e16c3bf6f566e8ca8"
-   },
-   {
-    "time_utc": "2026-12-07 23:48",
-    "from": "1d0ffef0299bfd29d5f2615dc9e97fc66e46ffc0a2e98309d33cf9b04ad83f75",
+    "time_utc": "2026-12-08 00:12",
+    "from": "1ee16314cf1b81c6415701fd7d76eef6ba3085fad07dce40d126cfb4619bbd7e",
     "to": "3d9ccff55cef5a3efd1fe14b14509b726123910845243ef1671b45e46f214324",
-    "amount": 102600,
+    "amount": 329976,
     "kind": "wallet",
     "method": null,
-    "tx": "ECYzKrAKDyPpgp8pDiaa3gnXisYVcpRmyymtxYMEbKZK",
-    "from_label": "Cụm quỹ NEAR — ví cháu nhận 800k từ 4497b3f9",
+    "tx": "52LeLE1hQNpexULhiwoEV4P5JvF82czhYRfwC5ofYSVN",
+    "from_label": "Ví con của Cụm quỹ NEAR — ví ~4,1tr nhận 2,05tr qua ví trung chuyển (17/11)",
     "to_label": "Cụm quỹ NEAR — nguồn 2tr ngày 10/11",
-    "watched": "1d0ffef0299bfd29d5f2615dc9e97fc66e46ffc0a2e98309d33cf9b04ad83f75",
+    "watched": "1ee16314cf1b81c6415701fd7d76eef6ba3085fad07dce40d126cfb4619bbd7e",
     "after_unstake": false,
     "source": "fastnear",
     "family": "bf44259660eb5dd66a0a39b0addf94c5724359a38e5caa4acf7be7a832a1f8b8"
    },
    {
-    "time_utc": "2026-12-07 23:51",
-    "from": "2874f85cf17404b4c43ad4e869ff0c7ef16a2b3ddea6c01033fedc55ba6d4eac",
-    "to": "52435fe912307fb3a088b8b8f3882781762fc1f0a404e8579c7fb1a964362c8d",
-    "amount": 25335,
-    "kind": "to_exchange",
-    "method": null,
-    "tx": "DNW6tSk1wByseZYpYnde8h1UEVXxTxiXi9x1BVScszPL",
-    "from_label": "Cụm quỹ NEAR — đường nạp nhỏ giọt vào 52435fe9",
-    "to_label": "Sàn chưa rõ tên — ví nóng (nghi)",
-    "watched": "2874f85cf17404b4c43ad4e869ff0c7ef16a2b3ddea6c01033fedc55ba6d4eac",
-    "after_unstake": false,
-    "source": "fastnear",
-    "family": "3d9ccff55cef5a3efd1fe14b14509b726123910845243ef1671b45e46f214324"
-   },
-   {
-    "time_utc": "2026-12-07 23:57",
+    "time_utc": "2026-12-08 00:18",
     "from": "1244d552459d7230bdaf267c1d09a296282dc85251958434e670d9b9d561fac7",
     "to": "bridge-mng.near",
-    "amount": 111093,
+    "amount": 40089,
     "kind": "bridge",
     "method": null,
-    "tx": "Gzdos6v7oZp4pqpgaVa8HT7nVkBCipUBG4NpyF8AUoCX",
+    "tx": "Baj55Sfn1PFjMLXxAwGRf8i8aPtTV8cjA1UteDZZP9tN",
     "from_label": "Cụm quỹ NEAR — đường bridge (3d9ccff5 → bridge-mng)",
     "to_label": "Đổi 1,15tr NEAR → wNEAR (20/11), nghi chuyển chuỗi",
     "watched": "bridge-mng.near",
@@ -1128,28 +1147,43 @@
     "family": "3d9ccff55cef5a3efd1fe14b14509b726123910845243ef1671b45e46f214324"
    },
    {
-    "time_utc": "2026-12-07 23:57",
+    "time_utc": "2026-12-08 00:18",
     "from": "3d9ccff55cef5a3efd1fe14b14509b726123910845243ef1671b45e46f214324",
-    "to": "1244d552459d7230bdaf267c1d09a296282dc85251958434e670d9b9d561fac7",
-    "amount": 111093,
-    "kind": "wallet",
+    "to": "65e6f28d7071be3be25fe3a89373694e9c14ce7f8b7e0b515cd83aa0311fc2b5",
+    "amount": 104551,
+    "kind": "to_child",
     "method": null,
-    "tx": "FrJRCHezCFFvhVZbh7RDoAyxwFZshiU35eE1FEuJC6Te",
+    "tx": "BDNYAgazThyAykyp9xHoweEinpcDbssRUXTTBuSE91EE",
     "from_label": "Cụm quỹ NEAR — nguồn 2tr ngày 10/11",
-    "to_label": "Cụm quỹ NEAR — đường bridge (3d9ccff5 → bridge-mng)",
-    "watched": "1244d552459d7230bdaf267c1d09a296282dc85251958434e670d9b9d561fac7",
+    "to_label": "Ví con của Cụm quỹ NEAR — nguồn 2tr ngày 10/11",
+    "watched": "3d9ccff55cef5a3efd1fe14b14509b726123910845243ef1671b45e46f214324",
     "after_unstake": false,
     "source": "fastnear",
     "family": "3d9ccff55cef5a3efd1fe14b14509b726123910845243ef1671b45e46f214324"
    },
    {
-    "time_utc": "2026-12-07 23:57",
+    "time_utc": "2026-12-08 00:28",
+    "from": "52435fe912307fb3a088b8b8f3882781762fc1f0a404e8579c7fb1a964362c8d",
+    "to": "e2c58668d0cf3e6f6b43402d5aaa4301aefc9eb12a85df2cb3052992cb029acd",
+    "amount": 381261,
+    "kind": "from_exchange",
+    "method": null,
+    "tx": "2vFQbuyHcpCQEqwACupEBZCTAU1Ce54JpHDT8ovi3k5s",
+    "from_label": "Sàn chưa rõ tên — ví nóng (nghi)",
+    "to_label": "Ví con của Nguồn 733k → 308ef881 (16/11)",
+    "watched": "52435fe912307fb3a088b8b8f3882781762fc1f0a404e8579c7fb1a964362c8d",
+    "after_unstake": false,
+    "source": "fastnear",
+    "family": null
+   },
+   {
+    "time_utc": "2026-12-08 00:37",
     "from": "2874f85cf17404b4c43ad4e869ff0c7ef16a2b3ddea6c01033fedc55ba6d4eac",
     "to": "52435fe912307fb3a088b8b8f3882781762fc1f0a404e8579c7fb1a964362c8d",
-    "amount": 25096,
+    "amount": 22942,
     "kind": "to_exchange",
     "method": null,
-    "tx": "8V5vQ6yvPXzFfU4WswhyKzNzGtNJJFi43v9KB1o5J61S",
+    "tx": "4SSMYHSFRnRCzuLkLtdR36dx57AiADRZEaineXMXbf2b",
     "from_label": "Cụm quỹ NEAR — đường nạp nhỏ giọt vào 52435fe9",
     "to_label": "Sàn chưa rõ tên — ví nóng (nghi)",
     "watched": "2874f85cf17404b4c43ad4e869ff0c7ef16a2b3ddea6c01033fedc55ba6d4eac",
@@ -1158,33 +1192,48 @@
     "family": "3d9ccff55cef5a3efd1fe14b14509b726123910845243ef1671b45e46f214324"
    },
    {
-    "time_utc": "2026-12-08 00:00",
-    "from": "d0ca4be11250f24dc7b4ec361feea3ce0c0285fc9557c713b2cd9d7d68f53cb9",
-    "to": "3d9ccff55cef5a3efd1fe14b14509b726123910845243ef1671b45e46f214324",
-    "amount": 55888,
-    "kind": "wallet",
+    "time_utc": "2026-12-08 01:04",
+    "from": "2874f85cf17404b4c43ad4e869ff0c7ef16a2b3ddea6c01033fedc55ba6d4eac",
+    "to": "52435fe912307fb3a088b8b8f3882781762fc1f0a404e8579c7fb1a964362c8d",
+    "amount": 35421,
+    "kind": "to_exchange",
     "method": null,
-    "tx": "6o9TGzCCfVKaXQrrUAoxcy7MZQcjs8X22gEV2TTm5Cfz",
-    "from_label": "Ví con của Ví chia 894k: 400k→b499ffde→f1bb2065, 200k, 257k (tầng 3)",
-    "to_label": "Cụm quỹ NEAR — nguồn 2tr ngày 10/11",
-    "watched": "d0ca4be11250f24dc7b4ec361feea3ce0c0285fc9557c713b2cd9d7d68f53cb9",
+    "tx": "6NpqrQABoBhuN1g57rrX2hmFA2jxAMajE5pSMvW8Dxso",
+    "from_label": "Cụm quỹ NEAR — đường nạp nhỏ giọt vào 52435fe9",
+    "to_label": "Sàn chưa rõ tên — ví nóng (nghi)",
+    "watched": "2874f85cf17404b4c43ad4e869ff0c7ef16a2b3ddea6c01033fedc55ba6d4eac",
     "after_unstake": false,
     "source": "fastnear",
-    "family": "04f265abb60b2d57c570b2808632f8913a1cd706b041e51e16c3bf6f566e8ca8"
+    "family": "3d9ccff55cef5a3efd1fe14b14509b726123910845243ef1671b45e46f214324"
+   },
+   {
+    "time_utc": "2026-12-08 01:26",
+    "from": "e2c58668d0cf3e6f6b43402d5aaa4301aefc9eb12a85df2cb3052992cb029acd",
+    "to": "08dd86020a3c26901636abf5cb0d875eed083620b74bb23ce63ca46c9d3bd82d",
+    "amount": 97263,
+    "kind": "to_child",
+    "method": null,
+    "tx": "EURG2VY4NJCi6LQgUDt21qBDfucw9ZZf9FWoR4wArB5J",
+    "from_label": "Ví con của Nguồn 733k → 308ef881 (16/11)",
+    "to_label": "Ví con của Nguồn 733k → 308ef881 (16/11) (tầng 2)",
+    "watched": "e2c58668d0cf3e6f6b43402d5aaa4301aefc9eb12a85df2cb3052992cb029acd",
+    "after_unstake": false,
+    "source": "fastnear",
+    "family": "943ee8c1dd517f34bd8205fc6aecfc1286ee0d11bcd2e473d23f7a4d918748e0"
    }
   ],
   "whale_children_7d": {
    "days": 7,
    "tracked": 300,
    "new": 103,
-   "new_near": 51639208,
-   "children_to_exchange": 8118614,
+   "new_near": 52040192,
+   "children_to_exchange": 8130853,
    "splitters": [
     {
      "root": "3d9ccff55cef5a3efd1fe14b14509b726123910845243ef1671b45e46f214324",
      "root_label": "Cụm quỹ NEAR — nguồn 2tr ngày 10/11",
-     "n": 38,
-     "near": 35196994
+     "n": 37,
+     "near": 35518434
     },
     {
      "root": "04f265abb60b2d57c570b2808632f8913a1cd706b041e51e16c3bf6f566e8ca8",
@@ -1231,7 +1280,7 @@
     "parent": "3d9ccff55cef5a3efd1fe14b14509b726123910845243ef1671b45e46f214324",
     "depth": 1,
     "first": "2026-11-16 01:32",
-    "last": "2026-12-07 23:57",
+    "last": "2026-12-08 01:04",
     "received": 3750971,
     "n": 149
    },
@@ -1352,7 +1401,7 @@
     "parent": "3d9ccff55cef5a3efd1fe14b14509b726123910845243ef1671b45e46f214324",
     "depth": 1,
     "first": "2026-11-19 04:03",
-    "last": "2026-12-07 23:57",
+    "last": "2026-12-08 00:18",
     "received": 1110184,
     "n": 23
    },
@@ -1363,7 +1412,7 @@
     "parent": "03793fb37ffb46533e9b8ab6b9c7a1ebdd6d84f6ebc151b8f60ec1754bbcada6",
     "depth": 3,
     "first": "2026-11-16 05:36",
-    "last": "2026-12-05 12:57",
+    "last": "2026-12-08 01:19",
     "received": 1040000,
     "n": 2
    },
@@ -1472,14 +1521,14 @@
      "score": 0.0,
      "signals": [
       "Khối lượng giao ngay 7N so với 30N: +61% · giá giảm kèm vol tăng",
-      "Khối lượng DEX 7N so với 30N: +54%"
+      "Khối lượng DEX 7N so với 30N: +44%"
      ]
     },
     {
      "name": "Hệ sinh thái",
      "score": 0.67,
      "signals": [
-      "TVL tính bằng NEAR — 30 ngày: -3.1% (đã loại ảnh hưởng của giá)",
+      "TVL tính bằng NEAR — 30 ngày: -2.8% (đã loại ảnh hưởng của giá)",
       "Stablecoin trên NEAR — 30 ngày: +3.1%",
       "Tỷ lệ staking — 7 ngày: +0.44 điểm %"
      ]
@@ -1490,8 +1539,8 @@
      "signals": [
       "Funding (năm hóa): +0.6%",
       "Open interest 7 ngày (tính bằng NEAR): -7% · không tăng rõ",
-      "Tỷ lệ tài khoản long/short: 2.47",
-      "Lực mua chủ động / bán chủ động 7 ngày: 0.98"
+      "Tỷ lệ tài khoản long/short: 2.44",
+      "Lực mua chủ động / bán chủ động 7 ngày: 0.97"
      ]
     },
     {
@@ -1500,9 +1549,9 @@
      "signals": [
       "ETF NEAR giao ngay (Mỹ) — 5 phiên: +$24.30M (+27.9% tổng tài sản) · phiên 04/12: +$499.77K",
       "Hủy stake ròng 7 ngày (người ủy thác lớn): -7.10M Ⓝ (-2.09% lượng stake theo dõi) · đang chờ mở khóa 2.87M Ⓝ",
-      "Áp lực bán 7 ngày (nạp sàn ròng + rời chuỗi qua bridge): +13.18M Ⓝ = sàn +8.63M Ⓝ + bridge 4.55M Ⓝ · Intents 0 Ⓝ · 1494 lệnh ≥50k",
-      "Ví cá voi — dòng ròng 7 ngày: -4.21M Ⓝ (-1.95%) — giảm",
-      "Ví sàn — nạp/rút ròng 7 ngày: +536,193 Ⓝ (+0.79%) — nạp lên sàn"
+      "Áp lực bán 7 ngày (nạp sàn ròng + rời chuỗi qua bridge): +13.16M Ⓝ = sàn +8.64M Ⓝ + bridge 4.52M Ⓝ · Intents 0 Ⓝ · 1492 lệnh ≥50k",
+      "Ví cá voi — dòng ròng 7 ngày: -3.72M Ⓝ (-1.72%) — giảm",
+      "Ví sàn — nạp/rút ròng 7 ngày: +79,800 Ⓝ (+0.12%) — nạp lên sàn"
      ]
     },
     {
@@ -1517,7 +1566,7 @@
   "news": [
    {
     "title": "These Under-the-Radar Cryptocurrencies Are Surging in 2026. But Are Any of Them a Buy? - The Globe and Mail",
-    "title_vi": "Những loại tiền điện tử chưa được giám sát này sẽ tăng trưởng vào năm 2026. Nhưng có loại nào trong số chúng có thể mua được không? - Quả địa cầu và thư",
+    "title_vi": "Những loại tiền điện tử chưa được giám sát này sẽ tăng mạnh vào năm 2026. Nhưng có loại nào trong số chúng có thể mua được không? - Quả địa cầu và thư",
     "tag": 0,
     "time_utc": "2026-12-07 19:35"
    },
@@ -1541,25 +1590,25 @@
    },
    {
     "title": "Shift Invest Founder Ben Simpson Names Hyperliquid Top of 10 Altcoins, Discloses Exits From Ether and Solana - BigGo Finance",
-    "title_vi": "Người sáng lập Shift Invest Ben Simpson nêu tên siêu thanh khoản hàng đầu trong số 10 loại tiền thay thế, tiết lộ các giao dịch thoát khỏi Ether và Solana - BigGo Finance",
+    "title_vi": "Người sáng lập Shift Invest, Ben Simpson, nêu tên siêu thanh khoản hàng đầu trong số 10 loại tiền thay thế, tiết lộ các giao dịch thoát khỏi Ether và Solana - BigGo Finance",
     "tag": 0,
     "time_utc": "2026-12-07 10:05"
    },
    {
     "title": "Fidelity Submits S-1 Registration Statements for Proposed NEAR Protocol and Hyperliquid ETFs on Nasdaq - Crowdfund Insider",
-    "title_vi": "Fidelity gửi tuyên bố đăng ký S-1 cho Giao thức NEAR được đề xuất và ETF siêu thanh khoản trên Nasdaq - Crowdfund Insider",
+    "title_vi": "Fidelity gửi Tuyên bố đăng ký S-1 cho Giao thức NEAR được đề xuất và ETF siêu thanh khoản trên Nasdaq - Crowdfund Insider",
     "tag": 0,
     "time_utc": "2026-12-07 06:13"
    }
   ]
  },
- "near_generated_utc": "2026-12-08 00:23",
+ "near_generated_utc": "2026-12-08 02:23",
  "link": {
-  "generated_utc": "2026-12-08 00:24",
-  "price_live": 7.43,
-  "change_24h": -1.79839,
+  "generated_utc": "2026-12-08 02:23",
+  "price_live": 7.37,
+  "change_24h": -3.52084,
   "holdings": 450.0,
-  "holdings_value_usd": 3343.5,
+  "holdings_value_usd": 3316.5,
   "score": 31.0,
   "verdict": "🔴 Tiêu cực",
   "categories": [
@@ -1567,11 +1616,11 @@
     "name": "Giá & xu hướng",
     "score": -0.6,
     "signals": [
-     "🔴 Giá so với EMA50: -24.3%",
+     "🔴 Giá so với EMA50: -24.9%",
      "🔴 EMA20 so với EMA50: EMA20 dưới EMA50",
-     "🔴 Biến động 7 ngày: -18.8%",
+     "🔴 Biến động 7 ngày: -19.4%",
      "🟢 RSI 14 ngày: 29",
-     "🔴 Giá so với giá vốn ước tính: -28.8% (giá vốn $10.44)"
+     "🔴 Giá so với giá vốn ước tính: -29.4% (giá vốn $10.44)"
     ]
    },
    {
@@ -1580,7 +1629,7 @@
     "signals": [
      "🟡 Funding (năm hóa): +7.0%",
      "🟡 Open interest 7 ngày (tính bằng LINK): -8%",
-     "🔴 Tỷ lệ tài khoản long/short: 2.03",
+     "🔴 Tỷ lệ tài khoản long/short: 2.10",
      "🔴 Lực mua/bán chủ động 7 ngày: 0.95"
     ]
    },
@@ -1589,7 +1638,7 @@
     "score": 0.0,
     "signals": [
      "🔴 ETF LINK (Mỹ) — 5 phiên: -$729.23K (-0.5% tổng tài sản)",
-     "🟢 Nạp/rút ròng ví sàn 7 ngày: -1.11tr LINK (rút khỏi sàn)",
+     "🟢 Nạp/rút ròng ví sàn 7 ngày: -1.08tr LINK (rút khỏi sàn)",
      "🟡 Staking Chainlink 7 ngày: +0 LINK"
     ]
    },
@@ -1604,12 +1653,12 @@
     "name": "Tin tức",
     "score": 0.0,
     "signals": [
-     "🟡 Tin 3 ngày (gắn nhãn theo từ khóa): 2 tích cực · 2 tiêu cực · 13 trung tính"
+     "🟡 Tin 3 ngày (gắn nhãn theo từ khóa): 1 tích cực · 2 tiêu cực · 14 trung tính"
     ]
    }
   ],
   "cost_basis_est": 10.4364,
-  "supply_in_loss_est_pct": 95.6,
+  "supply_in_loss_est_pct": 97.4,
   "supports": [
    "6.99-7.32"
   ],
@@ -1620,13 +1669,13 @@
   ],
   "trend": {
    "ma50": 10.11,
-   "vs_ma50": -26.47,
+   "vs_ma50": -27.07,
    "ma200": 9.99,
-   "vs_ma200": -25.62,
-   "chg_7d": -18.78,
-   "chg_30d": -31.51,
-   "chg_90d": -41.69,
-   "chg_365d": -46.61
+   "vs_ma200": -26.23,
+   "chg_7d": -19.43,
+   "chg_30d": -32.07,
+   "chg_90d": -42.16,
+   "chg_365d": -47.04
   },
   "etf": {
    "date": "2026-12-04",
@@ -1643,20 +1692,20 @@
    }
   },
   "exchange": {
-   "total_now": 142408151.0,
-   "flow_1d": -449049.0,
-   "flow_7d": -1111419.0,
-   "flow_30d": -855836.0,
+   "total_now": 142443528.0,
+   "flow_1d": -413672.0,
+   "flow_7d": -1076042.0,
+   "flow_30d": -820459.0,
    "days_tracked": 11,
    "brands": {
     "Binance": 60349797,
     "Kraken": 19181996,
     "Robinhood": 9015929,
-    "Sàn khác": 8468352,
-    "Crypto.com": 6611768,
-    "OKX": 5773555,
+    "Sàn khác": 8476713,
+    "Crypto.com": 6637262,
+    "OKX": 5771985,
     "Bitpanda": 4848923,
-    "Bithumb": 4371092
+    "Bithumb": 4375246
    }
   },
   "staking": {
@@ -1666,17 +1715,17 @@
   },
   "derivatives": {
    "funding_apr": 6.97,
-   "long_short_ratio": 2.03,
+   "long_short_ratio": 2.1,
    "oi_usd": 18048629.34,
-   "hl_funding_apr": 10.95
+   "hl_funding_apr": 1.49
   },
   "news_top": [
+   "2026-12-08 01:07 ⚪ Chainlink thúc đẩy mật mã kháng lượng tử, cho biết nó sẽ tăng tốc độ dịch chuyển trên chuỗi - Bloomingbit",
+   "2026-12-08 00:56 ⚪ Sergey Nazarov cho biết Chainlink Labs hợp tác với các chuyên gia bảo mật và mật mã hàng đầu - Traders Union",
+   "2026-12-08 00:22 ⚪ Chainlink đặt ưu tiên hàng đầu cho bảo mật hậu lượng tử, lên kế hoạch triển khai vào năm 2027 - Yahoo Finance",
+   "2026-12-08 00:11 ⚪ Bảo mật hậu lượng tử của Chainlink: Giữ an toàn cho DeFi trong thời đại AI và các mối đe dọa lượng tử - Chainlink",
    "2026-12-07 23:49 ⚪ 3.000 đô la mỗi cái trong XRP, Chainlink và Avalanche có thể có giá trị bao nhiêu vào năm 2028? - Phố Tường 24/7.",
-   "2026-12-07 22:51 ⚪ Chainlink được bán quá mức nhưng Cardano thì không. Điều đó có ý nghĩa gì đối với giá của họ? - Phố Tường 24/7.",
-   "2026-12-07 17:55 🔴 Dự trữ Chainlink mua 452.134 LINK vào tháng 11, tuy nhiên lỗ giấy 32% ngày càng sâu khi giải phóng nhu cầu đầm lầy - BigGo Finance",
-   "2026-12-07 17:34 ⚪ Dự trữ của Chainlink đã thêm 452.134 LINK trong tháng 11... - Pluang",
-   "2026-12-07 15:58 ⚪ Giá Chainlink Hôm nay lúc 6:00 chiều ET Dự đoán và tỷ lệ cược - Chainlink - OG Prediction Markets",
-   "2026-12-07 03:37 🟢 Lottura ra mắt xổ số trên sáu blockchain - grafa.com"
+   "2026-12-07 22:51 ⚪ Chainlink được bán quá mức nhưng Cardano thì không. Điều đó có ý nghĩa gì đối với giá của họ? - Phố Tường 24/7."
   ]
  }
 }
