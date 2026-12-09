@@ -1,63 +1,67 @@
 {
  "fatal": [],
- "last_run_utc": "2026-12-08 22:18",
+ "last_run_utc": "2026-12-09 00:19",
  "market": {
-  "total_mcap": 1749525138183.422,
-  "total_mcap_change_24h": -3.3320136493166044,
-  "btc_mcap": 954207924912.1775,
-  "btc_change_24h": -0.5441464958530875,
-  "usdt_usdc": 241064067025.35693,
-  "adjusted_btc_dom": 63.25704674497299,
-  "alt_ex_stables": 554253146245.8876,
-  "alt_change_24h": -9.036462742881302,
-  "fetched_at_utc": "2026-12-08 22:18"
+  "total_mcap": 1750179986860.728,
+  "total_mcap_change_24h": -2.8191756534809107,
+  "btc_mcap": 953711642689.5713,
+  "btc_change_24h": -0.0635240693187886,
+  "usdt_usdc": 241051270578.31732,
+  "adjusted_btc_dom": 63.196176204170676,
+  "alt_ex_stables": 555417073592.8394,
+  "alt_change_24h": -8.28238800207476,
+  "fetched_at_utc": "2026-12-09 00:18"
  },
  "telegram": {
   "sth_state": "below",
   "loss_state": "above",
-  "last_daily": "2026-12-08"
+  "last_daily": "2026-12-09"
  },
  "hodl": {
-  "days": 5851,
-  "last": "2026-12-08",
+  "days": 5852,
+  "last": "2026-12-09",
   "errors": []
  },
  "urpd": {
-  "latest_date": "2026-12-08",
+  "latest_date": "2026-12-09",
   "changed": [
-   "2026-12-08"
+   "2026-12-08",
+   "2026-12-09"
   ],
   "errors": []
  },
  "research": {
   "updated": {},
   "errors": [
-   "ResearchBitcoin 401 — token không hợp lệ/hết hạn (supply_in_loss): {'details': {'method': 'GET', 'path': '/v2/supply_in_profitloss/supply_in_loss', 'reason': 'token_expired', 'request_id': 'e7236919-7bbd-46c4-be67-4bed15a3c1b7', 'timestamp': '2026-12-08T22:18:27.838305+00:00'}, 'error': 'unauthorize",
-   "ResearchBitcoin 401 — token không hợp lệ/hết hạn (supply_in_loss_percent): {'details': {'method': 'GET', 'path': '/v2/supply_in_profitloss/supply_in_loss_percent', 'reason': 'token_expired', 'request_id': '633d0d72-284b-49bb-914f-38e61ada29a3', 'timestamp': '2026-12-08T22:18:29.278975+00:00'}, 'erro",
-   "ResearchBitcoin 401 — token không hợp lệ/hết hạn (realized_price_sth): {'details': {'method': 'GET', 'path': '/v2/realizedprice/realized_price_sth', 'reason': 'token_expired', 'request_id': '2629c67a-1689-4b47-8958-c82738f0ad5d', 'timestamp': '2026-12-08T22:18:30.776743+00:00'}, 'error': 'unauthoriz",
-   "ResearchBitcoin 401 — token không hợp lệ/hết hạn (realized_price_lth): {'details': {'method': 'GET', 'path': '/v2/realizedprice/realized_price_lth', 'reason': 'token_expired', 'request_id': '45611805-4e92-4b5f-88af-c472d4d5db1b', 'timestamp': '2026-12-08T22:18:31.913189+00:00'}, 'error': 'unauthoriz"
+   "ResearchBitcoin 401 — token không hợp lệ/hết hạn (supply_in_loss): {'details': {'method': 'GET', 'path': '/v2/supply_in_profitloss/supply_in_loss', 'reason': 'token_expired', 'request_id': '2e78bb22-aeec-4884-a70d-c0faac505d1e', 'timestamp': '2026-12-09T00:18:20.383018+00:00'}, 'error': 'unauthorize",
+   "ResearchBitcoin 401 — token không hợp lệ/hết hạn (supply_in_loss_percent): {'details': {'method': 'GET', 'path': '/v2/supply_in_profitloss/supply_in_loss_percent', 'reason': 'token_expired', 'request_id': '37b636e2-1769-4428-ad63-4f3d2d890519', 'timestamp': '2026-12-09T00:18:21.330934+00:00'}, 'erro",
+   "ResearchBitcoin 401 — token không hợp lệ/hết hạn (realized_price_sth): {'details': {'method': 'GET', 'path': '/v2/realizedprice/realized_price_sth', 'reason': 'token_expired', 'request_id': '1f86647f-cc90-43fd-aba4-0bf678b9afdc', 'timestamp': '2026-12-09T00:18:22.109868+00:00'}, 'error': 'unauthoriz",
+   "ResearchBitcoin 401 — token không hợp lệ/hết hạn (realized_price_lth): {'details': {'method': 'GET', 'path': '/v2/realizedprice/realized_price_lth', 'reason': 'token_expired', 'request_id': 'c37c5269-ab1d-4e56-92ba-af3a615aa100', 'timestamp': '2026-12-09T00:18:23.294784+00:00'}, 'error': 'unauthoriz"
   ]
  },
  "realized": {
-  "updated": {},
+  "updated": {
+   "realized_profit": 1,
+   "realized_loss": 1,
+   "btc_price": 1
+  },
   "errors": [],
-  "pending": [
-   "realized_profit",
-   "realized_loss"
-  ]
+  "pending": []
  },
  "onchain": {
-  "updated": {},
+  "updated": {
+   "mvrv": 1,
+   "nupl": 1,
+   "sopr": 1,
+   "sth_realized_price": 40,
+   "lth_realized_price": 40
+  },
   "errors": [],
-  "pending": [
-   "mvrv",
-   "nupl",
-   "sopr"
-  ],
+  "pending": [],
   "mvrv_estimate": {
    "k": 1.0047,
    "calib_days": 30,
-   "bg_last": "2026-12-01",
+   "bg_last": "2026-12-02",
    "est_days": 7
   }
  },
@@ -66,11 +70,18 @@
   "source": "SoSoValue",
   "latest": "2026-12-07",
   "sessions": 508,
-  "skipped": "đã lấy 6.0 giờ trước"
+  "notes": [],
+  "alts": {
+   "NEAR": "43 phiên",
+   "LINK": "44 phiên",
+   "ETH": "44 phiên",
+   "SOL": "44 phiên",
+   "XRP": "44 phiên"
+  }
  },
  "market_extra": {
   "done": {
-   "phái sinh": 180,
+   "phái sinh": 181,
    "stablecoin": 400,
    "coinbase premium": 13,
    "sợ hãi & tham lam": 400
