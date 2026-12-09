@@ -1,16 +1,16 @@
 {
  "fatal": [],
- "last_run_utc": "2026-12-09 12:19",
+ "last_run_utc": "2026-12-09 14:20",
  "market": {
-  "total_mcap": 1751127592906.323,
-  "total_mcap_change_24h": -3.6962783840295916,
-  "btc_mcap": 979422387772.4435,
-  "btc_change_24h": 1.3992904170994989,
-  "usdt_usdc": 241389657447.15814,
-  "adjusted_btc_dom": 64.87366878507736,
-  "alt_ex_stables": 530315547686.72144,
-  "alt_change_24h": -13.211984021670409,
-  "fetched_at_utc": "2026-12-09 12:18"
+  "total_mcap": 1806909817880.463,
+  "total_mcap_change_24h": -0.037288797260358574,
+  "btc_mcap": 995575129476.6346,
+  "btc_change_24h": 3.943291478612217,
+  "usdt_usdc": 241387043791.61346,
+  "adjusted_btc_dom": 63.59378132049659,
+  "alt_ex_stables": 569947644612.2148,
+  "alt_change_24h": -6.318405509647651,
+  "fetched_at_utc": "2026-12-09 14:19"
  },
  "telegram": {
   "sth_state": "below",
@@ -20,7 +20,9 @@
  "hodl": {
   "days": 5852,
   "last": "2026-12-09",
-  "errors": []
+  "errors": [
+   "('Connection aborted.', RemoteDisconnected('Remote end closed connection without response'))"
+  ]
  },
  "urpd": {
   "latest_date": "2026-12-09",
@@ -32,10 +34,10 @@
  "research": {
   "updated": {},
   "errors": [
-   "ResearchBitcoin 401 — token không hợp lệ/hết hạn (supply_in_loss): {'details': {'method': 'GET', 'path': '/v2/supply_in_profitloss/supply_in_loss', 'reason': 'token_expired', 'request_id': '03129322-8d99-4ca2-8926-c13dc8fad333', 'timestamp': '2026-12-09T12:18:47.464765+00:00'}, 'error': 'unauthorize",
-   "ResearchBitcoin 401 — token không hợp lệ/hết hạn (supply_in_loss_percent): {'details': {'method': 'GET', 'path': '/v2/supply_in_profitloss/supply_in_loss_percent', 'reason': 'token_expired', 'request_id': 'f92c7890-2dff-4c9b-a0d3-e289d36aadaa', 'timestamp': '2026-12-09T12:18:48.347054+00:00'}, 'erro",
-   "ResearchBitcoin 401 — token không hợp lệ/hết hạn (realized_price_sth): {'details': {'method': 'GET', 'path': '/v2/realizedprice/realized_price_sth', 'reason': 'token_expired', 'request_id': '5849daa0-3c91-42ae-ba1b-4d5f7ab0cfac', 'timestamp': '2026-12-09T12:18:49.356319+00:00'}, 'error': 'unauthoriz",
-   "ResearchBitcoin 401 — token không hợp lệ/hết hạn (realized_price_lth): {'details': {'method': 'GET', 'path': '/v2/realizedprice/realized_price_lth', 'reason': 'token_expired', 'request_id': '4a701b61-b090-4b08-afde-a0bc2e183acd', 'timestamp': '2026-12-09T12:18:50.315047+00:00'}, 'error': 'unauthoriz"
+   "ResearchBitcoin 401 — token không hợp lệ/hết hạn (supply_in_loss): {'details': {'method': 'GET', 'path': '/v2/supply_in_profitloss/supply_in_loss', 'reason': 'token_expired', 'request_id': 'bf22cc6d-afdc-4552-a405-a67a9c23e35a', 'timestamp': '2026-12-09T14:19:42.366565+00:00'}, 'error': 'unauthorize",
+   "ResearchBitcoin 401 — token không hợp lệ/hết hạn (supply_in_loss_percent): {'details': {'method': 'GET', 'path': '/v2/supply_in_profitloss/supply_in_loss_percent', 'reason': 'token_expired', 'request_id': '536c4185-a571-43c8-8e1d-7f2eaaf70720', 'timestamp': '2026-12-09T14:19:43.027281+00:00'}, 'erro",
+   "ResearchBitcoin 401 — token không hợp lệ/hết hạn (realized_price_sth): {'details': {'method': 'GET', 'path': '/v2/realizedprice/realized_price_sth', 'reason': 'token_expired', 'request_id': 'db942964-ccc4-4b62-a463-b5e5fd67b0fe', 'timestamp': '2026-12-09T14:19:43.794783+00:00'}, 'error': 'unauthoriz",
+   "ResearchBitcoin 401 — token không hợp lệ/hết hạn (realized_price_lth): {'details': {'method': 'GET', 'path': '/v2/realizedprice/realized_price_lth', 'reason': 'token_expired', 'request_id': '54fede65-6709-4a49-9176-1620fef22841', 'timestamp': '2026-12-09T14:19:44.734557+00:00'}, 'error': 'unauthoriz"
   ]
  },
  "realized": {
@@ -68,14 +70,7 @@
   "source": "SoSoValue",
   "latest": "2026-12-08",
   "sessions": 509,
-  "notes": [],
-  "alts": {
-   "NEAR": "44 phiên",
-   "LINK": "45 phiên",
-   "ETH": "45 phiên",
-   "SOL": "45 phiên",
-   "XRP": "45 phiên"
-  }
+  "skipped": "đã lấy 2.0 giờ trước"
  },
  "market_extra": {
   "done": {
