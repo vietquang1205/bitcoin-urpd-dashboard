@@ -1,16 +1,16 @@
 {
  "fatal": [],
- "last_run_utc": "2026-12-30 00:20",
+ "last_run_utc": "2026-12-30 02:19",
  "market": {
-  "total_mcap": 1774233430057.5354,
-  "total_mcap_change_24h": -4.397731511424253,
-  "btc_mcap": 965784478213.239,
-  "btc_change_24h": -1.9210764413097412,
-  "usdt_usdc": 238375676280.96686,
-  "adjusted_btc_dom": 62.88241706228597,
-  "alt_ex_stables": 570073275563.3295,
-  "alt_change_24h": -9.911848685771464,
-  "fetched_at_utc": "2026-12-30 00:19"
+  "total_mcap": 1787372255243.8196,
+  "total_mcap_change_24h": -3.9603015811224522,
+  "btc_mcap": 969948722228.1898,
+  "btc_change_24h": -1.1329546661927257,
+  "usdt_usdc": 238346726840.45697,
+  "adjusted_btc_dom": 62.61670349796956,
+  "alt_ex_stables": 579076806175.1729,
+  "alt_change_24h": -9.75623973011519,
+  "fetched_at_utc": "2026-12-30 02:19"
  },
  "telegram": {
   "sth_state": "below",
@@ -25,37 +25,35 @@
  "urpd": {
   "latest_date": "2026-12-30",
   "changed": [
-   "2026-12-29",
    "2026-12-30"
   ],
   "errors": []
  },
  "research": {
-  "updated": {},
-  "errors": [
-   "Không đọc được time-series.",
-   "Không đọc được time-series.",
-   "Không đọc được time-series.",
-   "Không đọc được time-series."
-  ]
+  "updated": {
+   "supply_in_loss": 1,
+   "supply_in_loss_percent": 1,
+   "sth_realized_price": 1,
+   "lth_realized_price": 1
+  },
+  "errors": []
  },
  "realized": {
-  "updated": {
-   "realized_profit": 1,
-   "realized_loss": 1,
-   "btc_price": 1
-  },
+  "updated": {},
   "errors": [],
-  "pending": []
+  "pending": [
+   "realized_profit",
+   "realized_loss"
+  ]
  },
  "onchain": {
-  "updated": {
-   "mvrv": 1,
-   "nupl": 1,
-   "sopr": 1
-  },
+  "updated": {},
   "errors": [],
-  "pending": [],
+  "pending": [
+   "mvrv",
+   "nupl",
+   "sopr"
+  ],
   "mvrv_estimate": {
    "k": 1.0044,
    "calib_days": 30,
@@ -68,7 +66,14 @@
   "source": "SoSoValue",
   "latest": "2026-12-28",
   "sessions": 507,
-  "skipped": "SoSoValue chưa có phiên 29/12"
+  "notes": [],
+  "alts": {
+   "NEAR": "58 phiên",
+   "LINK": "59 phiên",
+   "ETH": "58 phiên",
+   "SOL": "58 phiên",
+   "XRP": "58 phiên"
+  }
  },
  "market_extra": {
   "done": {
