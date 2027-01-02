@@ -1,20 +1,20 @@
 {
  "fatal": [],
- "last_run_utc": "2027-01-02 00:24",
+ "last_run_utc": "2027-01-02 02:18",
  "market": {
-  "total_mcap": 1749385831495.32,
-  "total_mcap_change_24h": -6.1319334513072645,
-  "btc_mcap": 943178038586.2188,
-  "btc_change_24h": -5.05143966989565,
-  "usdt_usdc": 237911391488.43286,
-  "adjusted_btc_dom": 62.40119009765862,
-  "alt_ex_stables": 568296401420.6685,
-  "alt_change_24h": -10.142766403177095,
-  "fetched_at_utc": "2027-01-02 00:24"
+  "total_mcap": 1769562138327.5554,
+  "total_mcap_change_24h": -5.2722084463662,
+  "btc_mcap": 950284964356.4492,
+  "btc_change_24h": -4.026567501768546,
+  "usdt_usdc": 237880713671.30502,
+  "adjusted_btc_dom": 62.041946129216676,
+  "alt_ex_stables": 581396460299.8011,
+  "alt_change_24h": -9.159644154495638,
+  "fetched_at_utc": "2027-01-02 02:18"
  },
  "telegram": {
   "sth_state": "below",
-  "loss_state": "below",
+  "loss_state": "above",
   "last_daily": "2027-01-02"
  },
  "hodl": {
@@ -25,37 +25,35 @@
  "urpd": {
   "latest_date": "2027-01-02",
   "changed": [
-   "2027-01-01",
    "2027-01-02"
   ],
   "errors": []
  },
  "research": {
-  "updated": {},
-  "errors": [
-   "ResearchBitcoin 500 — lỗi (supply_in_loss): {'details': {'method': 'GET', 'path': '/v2/supply_in_profitloss/supply_in_loss', 'request_id': '7ac5c3da-a0e1-4200-a42e-768225855712', 'timestamp': '2027-01-02T00:23:50.169687+00:00', 'type': 'Internal Server Error'}, 'error': 'internal_server_error', 'err",
-   "ResearchBitcoin 500 — lỗi (supply_in_loss_percent): {'details': {'method': 'GET', 'path': '/v2/supply_in_profitloss/supply_in_loss_percent', 'request_id': 'd3da28a7-d9a5-450b-aea3-d685b0750b6f', 'timestamp': '2027-01-02T00:23:51.139787+00:00', 'type': 'Internal Server Error'}, 'error': 'internal_ser",
-   "ResearchBitcoin 500 — lỗi (realized_price_sth): {'details': {'method': 'GET', 'path': '/v2/realizedprice/realized_price_sth', 'request_id': 'c7af2728-4155-496b-b50b-ce537cf0a1ef', 'timestamp': '2027-01-02T00:23:52.489935+00:00', 'type': 'Internal Server Error'}, 'error': 'internal_server_error', 'er",
-   "ResearchBitcoin 500 — lỗi (realized_price_lth): {'details': {'method': 'GET', 'path': '/v2/realizedprice/realized_price_lth', 'request_id': '2c7cad00-ea3c-4ca5-b765-e513d81fac0c', 'timestamp': '2027-01-02T00:23:53.378606+00:00', 'type': 'Internal Server Error'}, 'error': 'internal_server_error', 'er"
-  ]
+  "updated": {
+   "supply_in_loss": 1,
+   "supply_in_loss_percent": 1,
+   "sth_realized_price": 1,
+   "lth_realized_price": 1
+  },
+  "errors": []
  },
  "realized": {
-  "updated": {
-   "realized_profit": 1,
-   "realized_loss": 1,
-   "btc_price": 1
-  },
+  "updated": {},
   "errors": [],
-  "pending": []
+  "pending": [
+   "realized_profit",
+   "realized_loss"
+  ]
  },
  "onchain": {
-  "updated": {
-   "mvrv": 1,
-   "nupl": 1,
-   "sopr": 1
-  },
+  "updated": {},
   "errors": [],
-  "pending": [],
+  "pending": [
+   "mvrv",
+   "nupl",
+   "sopr"
+  ],
   "mvrv_estimate": {
    "k": 1.0041,
    "calib_days": 30,
@@ -68,14 +66,7 @@
   "source": "SoSoValue",
   "latest": "2026-12-31",
   "sessions": 507,
-  "notes": [],
-  "alts": {
-   "NEAR": "60 phiên",
-   "LINK": "61 phiên",
-   "ETH": "61 phiên",
-   "SOL": "61 phiên",
-   "XRP": "61 phiên"
-  }
+  "skipped": "SoSoValue chưa có phiên 01/01"
  },
  "market_extra": {
   "done": {
